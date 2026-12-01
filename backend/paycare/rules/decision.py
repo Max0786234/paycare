@@ -63,6 +63,28 @@ def route_for_amount(policy: Policy, amount: Decimal | None) -> str:
     return "finance_manager"
 
 
+GROUPABLE = {"CRITICAL_FIELD_UNVERIFIED": "{n} critical fields could not be independently confirmed ({fields}). "
+                                          "A reviewer must check them against the document before payment.",
+             "CRITICAL_FIELD_MISSING": "{n} critical fields are missing from the document ({fields})."}
+
+
+def _messages(cs: list[Check]) -> list[str]:
+    """One line per finding, but many identical field-level findings collapse into one line."""
+    from paycare.rules.evidence import label
+
+    out, seen = [], set()
+    for c in cs:
+        same = [x for x in cs if x.code == c.code]
+        template = GROUPABLE.get(c.code)
+        if template and len(same) > 2:
+            if c.code not in seen:
+                seen.add(c.code)
+                out.append(template.format(n=len(same), fields=", ".join(label(x.field_path) for x in same if x.field_path)))
+            continue
+        out.append(c.message)
+    return out
+
+
 def decide(inv: CanonicalInvoice, checks: list[Check], policy: Policy) -> Decision:
     issues = [c for c in checks if c.is_issue]
     blocks = [c for c in issues if c.severity == "block"]
@@ -77,17 +99,18 @@ def decide(inv: CanonicalInvoice, checks: list[Check], policy: Policy) -> Decisi
     if blocks:
         primary = order(blocks)[0]
         return Decision("BLOCKED", f"Blocked: {CHECK_CATALOG[primary.code].description.lower()}.",
-                        [c.message for c in order(blocks)] + [c.message for c in order(reviews)],
+                        _messages(order(blocks)) + _messages(order(reviews)),
                         [c.message for c in infos], ACTIONS.get(primary.code, "Review the blocking issue."),
                         "ap_executive", amount)
     if reviews:
         primary = order(reviews)[0]
         stage_of = CHECK_CATALOG[primary.code].stage
         role = "procurement" if stage_of in PROCUREMENT_STAGES else "ap_executive"
-        n = len(reviews)
+        msgs = _messages(order(reviews))
+        n = len(msgs)
         return Decision("REVIEW_REQUIRED",
                         f"Review required: {n} issue{'s need' if n > 1 else ' needs'} a human decision.",
-                        [c.message for c in order(reviews)], [c.message for c in infos],
+                        msgs, [c.message for c in infos],
                         ACTIONS.get(primary.code, "Review the flagged issues."), role, amount)
     role = route_for_amount(policy, amount)
     limit = getattr(policy.approval_limits, role)

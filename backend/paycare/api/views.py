@@ -115,7 +115,9 @@ def allowed_actions(db: Session, inv: m.Invoice, user: m.User) -> dict:
         and limit is not None and inv.total is not None and inv.total <= limit
     why_not = None
     if inv.status in ("AWAITING_AUTHORISATION", "NEEDS_REVIEW") and not can_approve:
-        if limit is None:
+        if inv.status == "NEEDS_REVIEW" and user.role != "finance_manager":
+            why_not = "Resolve the open issues first (a Finance Manager may override with justification)."
+        elif limit is None:
             why_not = f"{user.role.replace('_', ' ').title()} has no approval authority."
         elif inv.total is not None and inv.total > limit:
             why_not = f"Amount exceeds your limit of INR {limit:,.0f}."

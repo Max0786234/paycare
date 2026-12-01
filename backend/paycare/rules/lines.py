@@ -84,7 +84,7 @@ def run_lines(inv: CanonicalInvoice, po: PORecord | None, repo: Repository, poli
                 checks.append(mk(policy, "QTY_EXCEEDS_ORDERED", "FAIL",
                                  f"Line {ln.line_no}: billed {qty(ln.qty)} but only {qty(remaining)} of {qty(pos.ordered)} "
                                  f"ordered remain un-invoiced on {po.po_number}.",
-                                 expected=str(remaining), actual=str(ln.qty), line_no=ln.line_no,
+                                 expected=qty(remaining), actual=qty(ln.qty), line_no=ln.line_no,
                                  evidence={"ordered": str(pos.ordered), "consumed": str(pos.consumed),
                                            "reserved_by_other_invoices": str(pos.reserved_by_others)}))
         matches.append(LineMatchResult(ln.line_no, pl.id, pl.line_no, a.method, Decimal(str(round(a.score, 2))),
@@ -134,7 +134,7 @@ def run_receipt(inv: CanonicalInvoice, po: PORecord | None, matches: list[LineMa
                              f"un-invoiced (received {qty(pos.received)} via {', '.join(pos.grns) or 'no GRN'}; "
                              f"already invoiced {qty(pos.consumed)}; held by other invoices under review "
                              f"{qty(pos.reserved_by_others)}). Excess: {qty(excess)}.",
-                             expected=str(available), actual=str(m.qty), variance=str(excess),
+                             expected=qty(available), actual=qty(m.qty), variance=qty(excess),
                              line_no=m.invoice_line_no, evidence=row))
     if not ledger:
         return stage("receipt", "Receipt check (GRN)",

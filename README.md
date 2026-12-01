@@ -1,38 +1,85 @@
-# PayCare
+# PayCare — AI-assisted invoice processing (PDF → reasoned decision)
+
+PayCare takes a supplier invoice PDF and produces a clear, explained decision: **Ready for authorisation**, **Review required** or **Blocked**. Every step in between is visible as it runs.
+
+> **AI extracts and interprets. Deterministic rules validate and decide. People handle exceptions and authorise payment.**
 
 
-**Principle:** AI extracts and interprets. Deterministic rules validate and decide. Humans handle exceptions and authorise invoices.
+## What happens to an invoice
+| # | Stage | What it does |
+|---|---|---|
+| 1 | Intake | Stores the PDF, hashes it, blocks exact re-submissions before any AI is spent |
+| 2 | Document analysis | Text-layer PDF vs scanned image; renders pages |
+| 3 | Extraction | An LLM (Hugging Face Inference Providers) **transcribes values verbatim**; PayCare parses amounts and dates deterministically |
+| 4 | Evidence verification | Each critical value must be found in the PDF text layer, or confirmed by an **independent OCR read** of the scan, or by a human. Arithmetic that adds up is *not* treated as proof. |
+| 5 | Vendor identification | GSTIN → name/alias → fuzzy (flagged) |
+| 6 | PO discovery | Explicit reference, or **inferred** from the vendor's open POs (always needs confirmation) |
+| 7 | Line matching | Invoice lines ↔ PO lines; price tolerance (stricter of % and INR cap), unit of measure |
+| 8 | Receipt check | Billed ≤ received − already invoiced − **held by other invoices under review** (reservation ledger) |
+| 9 | Tax & duplicates | CGST+SGST vs IGST by state, GST amounts, totals with round-off, duplicate and near-duplicate detection |
+| 10 | Decision | Policy severities over all findings → outcome, plain-English reasons, recommended action, routing by approval limit |
 
-## Documentation
-- [docs/01-ARCHITECTURE.md](docs/01-ARCHITECTURE.md): authoritative architecture, including restart-safe jobs, evidence levels, reservations, GST labelling and immutability
-- [docs/02-SCHEMA.md](docs/02-SCHEMA.md): generated database reference
+GSTIN checks are **offline format/checksum checks only**. GST registration is shown as *not verified*, because no authoritative registry is called.
 
-## Status
-| Phase | State |
+## Demo scenarios (Invoices → Demo scenarios)
+| Scenario | What it shows |
 |---|---|
-| P0 Analysis | ✅ approved |
-| P1 Foundation | ✅ awaiting review |
-| P2 Synthetic data | ⏳ next |
+| Happy path | Clean invoice → ready for authorisation → Finance Manager approves (AP Executive's limit is enforced by the server) |
+| 1. Split invoices | 6 + 4 laptops received; second invoice bills 5 → review (1 unit over-billed across invoices); rejection releases the held quantity; corrected re-bill passes |
+| 2. Poor scans | No PO number → PO inferred and must be confirmed; another scan has no readable total → critical field missing |
+| 3. Near-duplicate | Same invoice re-sent as a scan with the number reformatted (`INV/2026/42` vs `INV-2026-0042`) → blocked; same amount two days later → suspected duplicate |
+| 4. Tolerance & GST | 3% over PO price → review; admin raises tolerance (policy v2) → reprocess creates **run 2** (run 1 kept) → passes; intra-state vendor charging IGST → review |
+| Coverage | Blocked/unknown vendor, arithmetic error, services two-way match, tax-inclusive prices, closed PO, missing GRN, GSTIN typo, extra charge line, clean scan |
 
-## Local setup (Windows / PowerShell)
+Expected outcomes for all 21 sample PDFs are in `data/ground_truth/*.json`.
 
+## Run locally (Windows / PowerShell)
 Prerequisites: Docker Desktop, Python 3.12, Node 20+.
-
 ```powershell
-copy .env.example .env                       # fill HF_TOKEN later (Phase 4)
-docker compose up -d db                      # Postgres 16 on localhost:5433
+copy .env.example .env          # set HF_TOKEN, EXTRACT_TEXT_MODEL, EXTRACT_VISION_MODEL
+docker compose up -d db         # Postgres 16 on localhost:5433
 
 cd backend
 py -3.12 -m venv .venv
 .venv\Scripts\python -m pip install -e ".[dev]"
-.venv\Scripts\alembic upgrade head           # schema + integrity triggers
-.venv\Scripts\python -m pytest               # test suite (uses paycare_test DB)
-.venv\Scripts\python -m uvicorn paycare.main:app --reload --port 8000
+.venv\Scripts\alembic upgrade head
+.venv\Scripts\python -m paycare.seed --reset        # deterministic demo baseline
+.venv\Scripts\python -m uvicorn paycare.main:app --port 8000
 
 cd ..\frontend
 npm install
-npm run dev                                  # http://localhost:5173 (proxies /api to :8000)
-npm run build                                # outputs to backend/static, served by FastAPI
+npm run build                   # served by FastAPI at http://localhost:8000
+# or: npm run dev  → http://localhost:5173 (proxies /api)
 ```
+Without `HF_TOKEN`, runs stop visibly at the extraction stage and go to human review; nothing is faked. The independent OCR check needs Tesseract, which is included in the Docker image. On a host without it, scanned fields go to review.
 
-Regenerate the schema doc after a migration: `.venv\Scripts\python scripts\gen_schema_doc.py`.
+Full image (API + worker + UI + Tesseract): `docker build -t paycare .`. Azure deployment: [docs/03-DEPLOY-AZURE.md](docs/03-DEPLOY-AZURE.md).
+
+## Tests
+```powershell
+cd backend; .venv\Scripts\python -m pytest            # 260 tests (OCR tests skip without Tesseract)
+# with OCR, inside the image:
+docker build --target base -t paycare-base .
+docker run --rm -v ${PWD}:/app -w /app/backend -e TEST_DATABASE_URL=postgresql+psycopg://paycare:paycare@host.docker.internal:5433/paycare_test paycare-base python -m pytest tests/
+```
+The tests cover:
+- every manifest scenario executed through the HTTP API
+- the rules engine against ground truth
+- database-enforced immutability of history
+- the reservation lifecycle
+- restart-safe jobs (lease expiry → interrupted run → retry as a new run)
+- server-side approval authority
+- evidence location on every sample PDF.
+
+Measured on the synthetic set (`backend/scripts/ocr_crosscheck_report.py`, oracle transcription): independent OCR confirms 34/39 critical fields on the 5 scans (good and medium scans 100%; poor scans partially, so those go to review by design). **Live model accuracy has not been measured yet** (`python -m paycare.docintel.evaluate` once a token is configured).
+
+## Documentation
+- [docs/01-ARCHITECTURE.md](docs/01-ARCHITECTURE.md): architecture, restart-safe jobs, evidence levels, reservations, GST labelling, immutability
+- [docs/02-SCHEMA.md](docs/02-SCHEMA.md): generated database reference
+- [docs/03-DEPLOY-AZURE.md](docs/03-DEPLOY-AZURE.md): deployment
+
+## Assumptions & limitations
+- Single buyer entity (ABC Technologies, Karnataka) and INR. One PO per invoice. All companies and GSTINs are fictional.
+- Upload is the intake channel. Email intake, ERP export and GST IRP verification are out of scope.
+- The demo role switcher replaces authentication. Roles and approval limits are still enforced server-side.
+- Payment, TDS and ledger posting are out of scope. "Approved" means authorised for payment by a human.

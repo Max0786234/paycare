@@ -67,10 +67,15 @@ def run(inv: CanonicalInvoice, verification: dict[str, str], policy: Policy, tod
         level = verification.get(p, "VISION_ONLY")
         if level not in VERIFIED_LEVELS:
             unverified.append((p, level))
+    level_text = {
+        "VISION_ONLY": "was read only by the AI model with no independent confirmation",
+        "CONFLICT": "was read differently by the independent OCR check",
+        "PAGE_ONLY": "could not be located on the page to confirm it",
+    }
     for p, level in unverified:
         checks.append(mk(policy, "CRITICAL_FIELD_UNVERIFIED", "FAIL",
-                         f"The {label(p)} has evidence level {level}; it needs a text-layer match, an independent "
-                         "cross-check of the scanned region, or human confirmation.",
+                         f"The {label(p)} {level_text.get(level, f'has evidence level {level}')}. "
+                         "A reviewer must confirm it against the document before payment.",
                          field_path=p, actual=level, evidence={"verification_level": level}))
     if not unverified:
         levels = sorted({verification.get(p, "?") for p in critical_paths(inv) if get_path(inv, p) is not None})
