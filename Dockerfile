@@ -31,4 +31,4 @@ RUN useradd --create-home --uid 10001 paycare && chown -R paycare /app
 USER paycare
 ENV PORT=8000
 EXPOSE 8000
-CMD ["sh", "-c", "alembic upgrade head && uvicorn paycare.main:app --host 0.0.0.0 --port ${PORT} --proxy-headers"]
+CMD ["sh", "-c", "alembic upgrade head && python -m paycare.seed --if-empty && uvicorn paycare.main:app --host 0.0.0.0 --port ${PORT} --proxy-headers"]

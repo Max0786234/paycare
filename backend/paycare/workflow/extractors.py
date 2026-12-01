@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from paycare.config import get_settings
-from paycare.docintel.llm import ChatClient, HFChatClient
+from paycare.docintel.llm import ChatClient, OpenAICompatibleClient
 
 # (method: "text" | "vision", document sha256) -> ChatClient
 ClientFactory = Callable[[str, str], ChatClient]
@@ -14,7 +14,7 @@ ClientFactory = Callable[[str, str], ChatClient]
 def default_factory(method: str, sha256: str) -> ChatClient:
     s = get_settings()
     model = (s.extract_vision_model if method == "vision" else s.extract_text_model) or s.extract_vision_model
-    return HFChatClient(s.hf_token, model, s.hf_base_url)
+    return OpenAICompatibleClient(s.llm_key, model, s.llm_url, provider=s.llm_provider_name)
 
 
 _factory: ClientFactory = default_factory

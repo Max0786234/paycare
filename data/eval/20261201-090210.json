@@ -1,0 +1,32 @@
+{
+  "summary": {
+    "text": "n/a",
+    "vision": "11/11 (100.0%)"
+  },
+  "rows": [
+    {
+      "id": "E2b",
+      "method": "vision",
+      "model": "qwen/qwen3.8-27b",
+      "fields_correct": 11,
+      "fields_total": 11,
+      "wrong": [],
+      "evidence": {
+        "CROSS_CHECKED": 3,
+        "VISION_ONLY": 2,
+        "CONFLICT": 1,
+        "NOT_FOUND": 1
+      },
+      "ocr_used": true,
+      "latency_ms": 95273,
+      "timings_ms": {
+        "document": 529,
+        "extraction": 91642,
+        "evidence": 3096
+      },
+      "parse_notes": [],
+      "outcome": "REVIEW_REQUIRED",
+      "expected_outcome": "REVIEW_REQUIRED"
+    }
+  ]
+}

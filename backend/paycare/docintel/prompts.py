@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-PROMPT_VERSION = "2026.12.1"
+PROMPT_VERSION = "2026.12.3"
 
 SYSTEM_PROMPT = """You are a meticulous accounts-payable data-entry clerk. You transcribe supplier invoices into JSON.
 
@@ -11,8 +11,8 @@ Rules — follow all of them:
 2. If a value is not printed on the document, return null. NEVER calculate, infer, guess or fill in a value — not even a total that could be added up.
 3. "vendor" is the party that ISSUED the invoice (seller). "buyer" is the bill-to party.
 4. po_reference: only an explicit purchase-order identifier as printed (e.g. "PO-2026-0101", "PO/2026/0102"). If the document only refers to an order in words (e.g. "your order dated 14-Oct"), set po_reference to null and copy that wording into reference_notes.
-5. Line items: one object per printed row, in order. qty is the number only; uom is the unit printed next to it (e.g. "EA", "REAM"), or null. unit_price is the printed rate per unit. taxable_value is the printed pre-tax amount for the row; line_total is the printed row total including tax. Leave any column that is not printed as null.
-6. tax_rate is the GST percentage printed for the row (e.g. "18"). Do not derive it from a summary line.
+5. Line items: one object per printed row, in order. qty is the number only; uom is the unit printed next to it (e.g. "EA", "REAM"), or null. unit_price is the printed rate per unit. taxable_value is the printed pre-tax amount for the row; line_total is the printed row total INCLUDING tax. If a row has a single "Amount" column and tax is only shown in a summary below the table, that amount is the pre-tax taxable_value and line_total is null. Leave any column that is not printed in the row as null (do not copy summary values into rows).
+6. tax_rate is the GST % printed IN THE ROW (e.g. "18"). If the rate appears only in a summary line (e.g. "CGST @ 9%"), set the row's tax_rate to null.
 7. prices_include_tax is true only if the document states that prices/rates are inclusive of GST.
 8. Totals: subtotal = printed taxable value / subtotal; cgst_total, sgst_total, igst_total = printed tax totals; round_off = printed round-off; total = printed grand total / amount payable. null when not printed.
 9. document_type is "credit_note" only if the document is titled as a credit note.
@@ -30,9 +30,11 @@ LINE_SCHEMA = {
     "properties": {k: _STR for k in ("description", "item_code", "hsn_sac", "qty", "uom", "unit_price",
                                      "taxable_value", "tax_rate", "cgst_amount", "sgst_amount", "igst_amount",
                                      "line_total")},
-    "required": ["description", "qty", "unit_price"],
     "additionalProperties": False,
 }
+# Every key is required (value may be null): models in structured-output mode otherwise omit
+# optional keys entirely instead of transcribing them.
+LINE_SCHEMA["required"] = list(LINE_SCHEMA["properties"])
 
 HEADER_FIELDS = ("invoice_number", "invoice_date", "vendor_name", "vendor_gstin", "buyer_name", "buyer_gstin",
                  "po_reference", "reference_notes", "place_of_supply", "currency", "subtotal", "cgst_total",
@@ -55,5 +57,7 @@ def output_schema(vision: bool) -> dict:
                 "required": ["bbox"],
             },
         }
-    return {"type": "object", "properties": props, "required": ["invoice_number", "lines", "total"],
-            "additionalProperties": False}
+    required = [k for k in props if k != "regions"]
+    if vision:
+        required.append("regions")
+    return {"type": "object", "properties": props, "required": required, "additionalProperties": False}

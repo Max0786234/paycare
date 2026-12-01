@@ -35,8 +35,8 @@ def meta() -> dict:
             "GSTIN format and checksum checks are offline validity checks only."
         ),
         "capabilities": {
-            "llm_configured": bool(s.hf_token and (s.extract_text_model or s.extract_vision_model)),
-            "llm_provider": "Hugging Face Inference Providers",
+            "llm_configured": bool(s.llm_key and (s.extract_text_model or s.extract_vision_model)),
+            "llm_provider": s.llm_provider_name,
             "text_model": s.extract_text_model or s.extract_vision_model or None,
             "vision_model": s.extract_vision_model or None,
             "ocr_available": ocr.tesseract_available(),

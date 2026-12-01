@@ -1,0 +1,141 @@
+{
+  "summary": {
+    "text": "77/77 (100.0%)",
+    "vision": "12/13 (92.3%)"
+  },
+  "rows": [
+    {
+      "id": "E2b",
+      "error": "LLM provider returned HTTP 400: {\"error\":{\"message\":\"Failed to generate JSON. Please adjust your prompt. See 'failed_generation' for more details.\",\"type\":\"invalid_request_error\",\"code\":\"json_validate_failed\",\"failed_generation\":\"max completion tokens reached before generating a valid document\"}}\n"
+    },
+    {
+      "id": "E3a",
+      "method": "text",
+      "model": "openai/gpt-oss-120b",
+      "fields_correct": 17,
+      "fields_total": 17,
+      "wrong": [],
+      "evidence": {
+        "TEXT_LAYER_MATCH": 11
+      },
+      "ocr_used": false,
+      "latency_ms": 3671,
+      "timings_ms": {
+        "document": 89,
+        "extraction": 2878,
+        "evidence": 698
+      },
+      "parse_notes": [],
+      "outcome": null,
+      "expected_outcome": null
+    },
+    {
+      "id": "E3c",
+      "method": "text",
+      "model": "openai/gpt-oss-120b",
+      "fields_correct": 17,
+      "fields_total": 17,
+      "wrong": [],
+      "evidence": {
+        "TEXT_LAYER_MATCH": 11
+      },
+      "ocr_used": false,
+      "latency_ms": 3893,
+      "timings_ms": {
+        "document": 88,
+        "extraction": 3501,
+        "evidence": 297
+      },
+      "parse_notes": [],
+      "outcome": null,
+      "expected_outcome": null
+    },
+    {
+      "id": "H1",
+      "method": "text",
+      "model": "openai/gpt-oss-120b",
+      "fields_correct": 17,
+      "fields_total": 17,
+      "wrong": [],
+      "evidence": {
+        "TEXT_LAYER_MATCH": 9
+      },
+      "ocr_used": false,
+      "latency_ms": 3612,
+      "timings_ms": {
+        "document": 92,
+        "extraction": 3260,
+        "evidence": 254
+      },
+      "parse_notes": [],
+      "outcome": "APPROVED_FOR_AUTHORISATION",
+      "expected_outcome": "APPROVED_FOR_AUTHORISATION"
+    },
+    {
+      "id": "X10",
+      "method": "vision",
+      "model": "qwen/qwen3.8-27b",
+      "fields_correct": 12,
+      "fields_total": 13,
+      "wrong": [
+        "vendor_gstin"
+      ],
+      "evidence": {
+        "CROSS_CHECKED": 6,
+        "VISION_ONLY": 1
+      },
+      "ocr_used": true,
+      "latency_ms": 6834,
+      "timings_ms": {
+        "document": 533,
+        "extraction": 2501,
+        "evidence": 3791
+      },
+      "parse_notes": [],
+      "outcome": "REVIEW_REQUIRED",
+      "expected_outcome": "APPROVED_FOR_AUTHORISATION"
+    },
+    {
+      "id": "X4",
+      "method": "text",
+      "model": "openai/gpt-oss-120b",
+      "fields_correct": 12,
+      "fields_total": 12,
+      "wrong": [],
+      "evidence": {
+        "TEXT_LAYER_MATCH": 7
+      },
+      "ocr_used": false,
+      "latency_ms": 4807,
+      "timings_ms": {
+        "document": 78,
+        "extraction": 4541,
+        "evidence": 183
+      },
+      "parse_notes": [],
+      "outcome": "APPROVED_FOR_AUTHORISATION",
+      "expected_outcome": "APPROVED_FOR_AUTHORISATION"
+    },
+    {
+      "id": "X8",
+      "method": "text",
+      "model": "openai/gpt-oss-120b",
+      "fields_correct": 14,
+      "fields_total": 14,
+      "wrong": [],
+      "evidence": {
+        "TEXT_LAYER_MATCH": 9
+      },
+      "ocr_used": false,
+      "latency_ms": 17449,
+      "timings_ms": {
+        "document": 78,
+        "extraction": 17131,
+        "evidence": 233
+      },
+      "parse_notes": [],
+      "outcome": "REVIEW_REQUIRED",
+      "expected_outcome": "REVIEW_REQUIRED"
+    }
+  ]
+}

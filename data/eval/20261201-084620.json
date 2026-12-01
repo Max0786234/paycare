@@ -1,0 +1,447 @@
+{
+  "summary": {
+    "text": "215/223 (96.4%)",
+    "vision": "61/62 (98.4%)"
+  },
+  "rows": [
+    {
+      "id": "E1a",
+      "method": "text",
+      "model": "openai/gpt-oss-120b",
+      "fields_correct": 11,
+      "fields_total": 11,
+      "wrong": [],
+      "evidence": {
+        "TEXT_LAYER_MATCH": 7
+      },
+      "ocr_used": false,
+      "latency_ms": 3647,
+      "timings_ms": {
+        "document": 114,
+        "extraction": 2967,
+        "evidence": 562
+      },
+      "parse_notes": [],
+      "outcome": null,
+      "expected_outcome": null
+    },
+    {
+      "id": "E1b",
+      "method": "text",
+      "model": "openai/gpt-oss-120b",
+      "fields_correct": 11,
+      "fields_total": 11,
+      "wrong": [],
+      "evidence": {
+        "TEXT_LAYER_MATCH": 7
+      },
+      "ocr_used": false,
+      "latency_ms": 3176,
+      "timings_ms": {
+        "document": 78,
+        "extraction": 2915,
+        "evidence": 178
+      },
+      "parse_notes": [],
+      "outcome": null,
+      "expected_outcome": null
+    },
+    {
+      "id": "E1c",
+      "method": "text",
+      "model": "openai/gpt-oss-120b",
+      "fields_correct": 11,
+      "fields_total": 11,
+      "wrong": [],
+      "evidence": {
+        "TEXT_LAYER_MATCH": 7
+      },
+      "ocr_used": false,
+      "latency_ms": 3375,
+      "timings_ms": {
+        "document": 77,
+        "extraction": 3109,
+        "evidence": 183
+      },
+      "parse_notes": [],
+      "outcome": null,
+      "expected_outcome": null
+    },
+    {
+      "id": "E2a",
+      "method": "vision",
+      "model": "qwen/qwen3.8-27b",
+      "fields_correct": 16,
+      "fields_total": 16,
+      "wrong": [],
+      "evidence": {
+        "CROSS_CHECKED": 6,
+        "VISION_ONLY": 2
+      },
+      "ocr_used": true,
+      "latency_ms": 6584,
+      "timings_ms": {
+        "document": 496,
+        "extraction": 3304,
+        "evidence": 2776
+      },
+      "parse_notes": [],
+      "outcome": "REVIEW_REQUIRED",
+      "expected_outcome": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "E2b",
+      "error": "LLM provider returned HTTP 400: {\"error\":{\"message\":\"Failed to generate JSON. Please adjust your prompt. See 'failed_generation' for more details.\",\"type\":\"invalid_request_error\",\"code\":\"json_validate_failed\",\"failed_generation\":\"max completion tokens reached before generating a valid document\"}}\n"
+    },
+    {
+      "id": "E3a",
+      "method": "text",
+      "model": "openai/gpt-oss-120b",
+      "fields_correct": 14,
+      "fields_total": 17,
+      "wrong": [
+        "lines[0].taxable_value",
+        "lines[1].taxable_value",
+        "lines[2].taxable_value"
+      ],
+      "evidence": {
+        "TEXT_LAYER_MATCH": 11
+      },
+      "ocr_used": false,
+      "latency_ms": 4046,
+      "timings_ms": {
+        "document": 80,
+        "extraction": 3686,
+        "evidence": 275
+      },
+      "parse_notes": [],
+      "outcome": null,
+      "expected_outcome": null
+    },
+    {
+      "id": "E3b",
+      "method": "vision",
+      "model": "qwen/qwen3.8-27b",
+      "fields_correct": 20,
+      "fields_total": 20,
+      "wrong": [],
+      "evidence": {
+        "CROSS_CHECKED": 11
+      },
+      "ocr_used": true,
+      "latency_ms": 8694,
+      "timings_ms": {
+        "document": 567,
+        "extraction": 4064,
+        "evidence": 4055
+      },
+      "parse_notes": [],
+      "outcome": null,
+      "expected_outcome": null
+    },
+    {
+      "id": "E3c",
+      "method": "text",
+      "model": "openai/gpt-oss-120b",
+      "fields_correct": 14,
+      "fields_total": 17,
+      "wrong": [
+        "lines[0].taxable_value",
+        "lines[1].taxable_value",
+        "lines[2].taxable_value"
+      ],
+      "evidence": {
+        "TEXT_LAYER_MATCH": 11
+      },
+      "ocr_used": false,
+      "latency_ms": 3298,
+      "timings_ms": {
+        "document": 81,
+        "extraction": 2909,
+        "evidence": 304
+      },
+      "parse_notes": [],
+      "outcome": null,
+      "expected_outcome": null
+    },
+    {
+      "id": "E4a",
+      "method": "text",
+      "model": "openai/gpt-oss-120b",
+      "fields_correct": 16,
+      "fields_total": 16,
+      "wrong": [],
+      "evidence": {
+        "TEXT_LAYER_MATCH": 9
+      },
+      "ocr_used": false,
+      "latency_ms": 3283,
+      "timings_ms": {
+        "document": 87,
+        "extraction": 2958,
+        "evidence": 233
+      },
+      "parse_notes": [],
+      "outcome": "REVIEW_REQUIRED",
+      "expected_outcome": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "E4b",
+      "method": "text",
+      "model": "openai/gpt-oss-120b",
+      "fields_correct": 14,
+      "fields_total": 14,
+      "wrong": [],
+      "evidence": {
+        "TEXT_LAYER_MATCH": 9
+      },
+      "ocr_used": false,
+      "latency_ms": 11194,
+      "timings_ms": {
+        "document": 80,
+        "extraction": 10883,
+        "evidence": 227
+      },
+      "parse_notes": [],
+      "outcome": "REVIEW_REQUIRED",
+      "expected_outcome": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "H1",
+      "method": "text",
+      "model": "openai/gpt-oss-120b",
+      "fields_correct": 17,
+      "fields_total": 17,
+      "wrong": [],
+      "evidence": {
+        "TEXT_LAYER_MATCH": 9
+      },
+      "ocr_used": false,
+      "latency_ms": 19448,
+      "timings_ms": {
+        "document": 87,
+        "extraction": 19118,
+        "evidence": 236
+      },
+      "parse_notes": [],
+      "outcome": "APPROVED_FOR_AUTHORISATION",
+      "expected_outcome": "APPROVED_FOR_AUTHORISATION"
+    },
+    {
+      "id": "X1",
+      "method": "text",
+      "model": "openai/gpt-oss-120b",
+      "fields_correct": 11,
+      "fields_total": 11,
+      "wrong": [],
+      "evidence": {
+        "TEXT_LAYER_MATCH": 7
+      },
+      "ocr_used": false,
+      "latency_ms": 21719,
+      "timings_ms": {
+        "document": 80,
+        "extraction": 21450,
+        "evidence": 185
+      },
+      "parse_notes": [],
+      "outcome": "BLOCKED",
+      "expected_outcome": "BLOCKED"
+    },
+    {
+      "id": "X10",
+      "method": "vision",
+      "model": "qwen/qwen3.8-27b",
+      "fields_correct": 12,
+      "fields_total": 13,
+      "wrong": [
+        "vendor_gstin"
+      ],
+      "evidence": {
+        "CROSS_CHECKED": 6,
+        "CONFLICT": 1
+      },
+      "ocr_used": true,
+      "latency_ms": 8510,
+      "timings_ms": {
+        "document": 548,
+        "extraction": 4339,
+        "evidence": 3616
+      },
+      "parse_notes": [],
+      "outcome": "REVIEW_REQUIRED",
+      "expected_outcome": "APPROVED_FOR_AUTHORISATION"
+    },
+    {
+      "id": "X2",
+      "method": "text",
+      "model": "openai/gpt-oss-120b",
+      "fields_correct": 12,
+      "fields_total": 12,
+      "wrong": [],
+      "evidence": {
+        "TEXT_LAYER_MATCH": 7
+      },
+      "ocr_used": false,
+      "latency_ms": 10278,
+      "timings_ms": {
+        "document": 78,
+        "extraction": 10008,
+        "evidence": 187
+      },
+      "parse_notes": [],
+      "outcome": "REVIEW_REQUIRED",
+      "expected_outcome": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "X3",
+      "method": "text",
+      "model": "openai/gpt-oss-120b",
+      "fields_correct": 16,
+      "fields_total": 16,
+      "wrong": [],
+      "evidence": {
+        "TEXT_LAYER_MATCH": 9
+      },
+      "ocr_used": false,
+      "latency_ms": 10908,
+      "timings_ms": {
+        "document": 94,
+        "extraction": 10553,
+        "evidence": 255
+      },
+      "parse_notes": [],
+      "outcome": "REVIEW_REQUIRED",
+      "expected_outcome": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "X4",
+      "method": "text",
+      "model": "openai/gpt-oss-120b",
+      "fields_correct": 12,
+      "fields_total": 12,
+      "wrong": [],
+      "evidence": {
+        "TEXT_LAYER_MATCH": 7
+      },
+      "ocr_used": false,
+      "latency_ms": 17961,
+      "timings_ms": {
+        "document": 86,
+        "extraction": 17690,
+        "evidence": 181
+      },
+      "parse_notes": [],
+      "outcome": "REVIEW_REQUIRED",
+      "expected_outcome": "APPROVED_FOR_AUTHORISATION"
+    },
+    {
+      "id": "X5",
+      "method": "text",
+      "model": "openai/gpt-oss-120b",
+      "fields_correct": 15,
+      "fields_total": 15,
+      "wrong": [],
+      "evidence": {
+        "TEXT_LAYER_MATCH": 9
+      },
+      "ocr_used": false,
+      "latency_ms": 9614,
+      "timings_ms": {
+        "document": 83,
+        "extraction": 9283,
+        "evidence": 242
+      },
+      "parse_notes": [],
+      "outcome": "APPROVED_FOR_AUTHORISATION",
+      "expected_outcome": "APPROVED_FOR_AUTHORISATION"
+    },
+    {
+      "id": "X6",
+      "method": "text",
+      "model": "openai/gpt-oss-120b",
+      "fields_correct": 11,
+      "fields_total": 11,
+      "wrong": [],
+      "evidence": {
+        "TEXT_LAYER_MATCH": 7
+      },
+      "ocr_used": false,
+      "latency_ms": 17292,
+      "timings_ms": {
+        "document": 79,
+        "extraction": 17030,
+        "evidence": 178
+      },
+      "parse_notes": [],
+      "outcome": "BLOCKED",
+      "expected_outcome": "BLOCKED"
+    },
+    {
+      "id": "X7",
+      "method": "vision",
+      "model": "qwen/qwen3.8-27b",
+      "fields_correct": 13,
+      "fields_total": 13,
+      "wrong": [],
+      "evidence": {
+        "CROSS_CHECKED": 7
+      },
+      "ocr_used": true,
+      "latency_ms": 10603,
+      "timings_ms": {
+        "document": 609,
+        "extraction": 5808,
+        "evidence": 4177
+      },
+      "parse_notes": [],
+      "outcome": "REVIEW_REQUIRED",
+      "expected_outcome": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "X8",
+      "method": "text",
+      "model": "openai/gpt-oss-120b",
+      "fields_correct": 12,
+      "fields_total": 14,
+      "wrong": [
+        "lines[0].taxable_value",
+        "lines[1].taxable_value"
+      ],
+      "evidence": {
+        "TEXT_LAYER_MATCH": 9
+      },
+      "ocr_used": false,
+      "latency_ms": 6135,
+      "timings_ms": {
+        "document": 78,
+        "extraction": 5808,
+        "evidence": 244
+      },
+      "parse_notes": [],
+      "outcome": "REVIEW_REQUIRED",
+      "expected_outcome": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "X9",
+      "method": "text",
+      "model": "openai/gpt-oss-120b",
+      "fields_correct": 18,
+      "fields_total": 18,
+      "wrong": [],
+      "evidence": {
+        "TEXT_LAYER_MATCH": 11
+      },
+      "ocr_used": false,
+      "latency_ms": 19097,
+      "timings_ms": {
+        "document": 88,
+        "extraction": 18718,
+        "evidence": 287
+      },
+      "parse_notes": [],
+      "outcome": "REVIEW_REQUIRED",
+      "expected_outcome": "REVIEW_REQUIRED"
+    }
+  ]
+}

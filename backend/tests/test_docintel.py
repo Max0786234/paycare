@@ -147,17 +147,41 @@ def test_client_retries_rate_limit_then_succeeds():
     assert _client(lambda req: next(calls)).complete([], None).content == "{}"
 
 
+def test_client_honours_provider_wait_on_rate_limit():
+    waits = []
+    calls = iter([httpx.Response(429, text='{"error":{"message":"Rate limit reached ... Please try again in 15.6s."}}'),
+                  httpx.Response(429, headers={"retry-after": "3"}, text="slow"), _ok()])
+    c = HFChatClient("k", "m", transport=httpx.MockTransport(lambda req: next(calls)), sleep=waits.append)
+    c.complete([], None)
+    assert waits == [16.1, 3.5]
+
+
 def test_client_falls_back_when_structured_output_unsupported():
     bodies = []
 
     def handler(req):
         bodies.append(json.loads(req.content))
-        if "response_format" in bodies[-1]:
-            return httpx.Response(400, text="response_format is not supported by this provider")
+        if bodies[-1].get("response_format", {}).get("type") == "json_schema":
+            return httpx.Response(400, text="response_format json_schema is not supported by this provider")
         return _ok()
 
     r = _client(handler).complete([], {"type": "object"})
-    assert not r.structured and "response_format" not in bodies[-1]
+    assert not r.structured and bodies[-1]["response_format"] == {"type": "json_object"}
+    assert "JSON Schema" in bodies[-1]["messages"][-1]["content"]
+
+
+def test_client_falls_back_when_constrained_decoding_fails():
+    bodies = []
+
+    def handler(req):
+        bodies.append(json.loads(req.content))
+        if bodies[-1]["response_format"]["type"] == "json_schema":
+            return httpx.Response(400, json={"error": {"code": "json_validate_failed",
+                                                       "message": "Failed to generate JSON."}})
+        return _ok('{"invoice_number": "X"}')
+
+    r = _client(handler).complete([{"role": "user", "content": "x"}], {"type": "object"})
+    assert r.content == '{"invoice_number": "X"}' and not r.structured and len(bodies) == 2
 
 
 def test_client_gives_up_with_llm_error():
@@ -166,7 +190,7 @@ def test_client_gives_up_with_llm_error():
 
 
 def test_client_requires_token():
-    with pytest.raises(LLMError, match="HF_TOKEN"):
+    with pytest.raises(LLMError, match="API key is not configured"):
         HFChatClient("", "m")
 
 

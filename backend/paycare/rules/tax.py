@@ -24,7 +24,9 @@ def _taxable_and_rate(inv: CanonicalInvoice, po: PORecord | None, matches: list[
         rates = {m.invoice_line_no: by_id[m.po_line_id].tax_rate for m in matches if m.po_line_id}
     out = []
     for ln in inv.lines:
-        rate = ln.tax_rate if ln.tax_rate is not None else rates.get(ln.line_no)
+        # The PO's agreed rate is authoritative for a matched line; the printed rate is used only
+        # when there is no PO line (a transcribed rate can be a CGST half-rate from a summary).
+        rate = rates.get(ln.line_no) if rates.get(ln.line_no) is not None else ln.tax_rate
         if inv.prices_include_tax:
             gross = ln.line_total if ln.line_total is not None else (
                 q2(ln.qty * ln.unit_price) if ln.qty is not None and ln.unit_price is not None else None)

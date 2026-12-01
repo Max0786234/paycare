@@ -18,7 +18,7 @@ from datetime import date, datetime
 
 from paycare.config import REPO_ROOT, get_settings
 from paycare.docintel import pipeline
-from paycare.docintel.llm import HFChatClient, LLMError
+from paycare.docintel.llm import LLMError, OpenAICompatibleClient
 from paycare.domain.canonical import CanonicalInvoice
 from paycare.policy import DEFAULT_POLICY
 from paycare.rules.engine import evaluate as run_rules
@@ -62,7 +62,7 @@ def main() -> int:
             continue
         model = args.model or (s.extract_vision_model if rec["scanned"] else s.extract_text_model) or s.extract_vision_model
         try:
-            client = HFChatClient(s.hf_token, model, s.hf_base_url)
+            client = OpenAICompatibleClient(s.llm_key, model, s.llm_url, provider=s.llm_provider_name)
             started = time.perf_counter()
             res = pipeline.run((DATA / rec["file"]).read_bytes(), client)
             elapsed = int((time.perf_counter() - started) * 1000)

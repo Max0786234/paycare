@@ -109,6 +109,8 @@ def to_canonical(raw: RawInvoice) -> tuple[CanonicalInvoice, list[str]]:
     notes: list[str] = []
 
     def amount(label: str, s: str | None):
+        if s is not None and not str(s).strip():
+            return None  # empty string = not printed
         v = parse_amount(s)
         if s is not None and v is None:
             notes.append(f"{label}: could not parse '{s}' as an amount; treated as missing")
