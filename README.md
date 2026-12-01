@@ -71,7 +71,12 @@ The tests cover:
 - server-side approval authority
 - evidence location on every sample PDF.
 
-Measured on the synthetic set (`backend/scripts/ocr_crosscheck_report.py`, oracle transcription): independent OCR confirms 34/39 critical fields on the 5 scans (good and medium scans 100%; poor scans partially, so those go to review by design). **Live model accuracy has not been measured yet** (`python -m paycare.docintel.evaluate` once a token is configured).
+**Measured live on the 21 synthetic invoices** (Groq: `openai/gpt-oss-120b` for text PDFs, `qwen/qwen3.8-27b` for scans, run 2026-12-01, `data/eval/20261201-090809.json`):
+- Field-level extraction: text PDFs **223/223 (100%)**, scans **71/73 (97.3%)**.
+- Decisions on the 15 standalone invoices: 14/15 match the expected outcome. The 15th (X10) is a clean scan where the model misread a GSTIN character; the independent OCR check did not confirm it, so the invoice went to review instead of approval. This is the intended safe behaviour.
+- Latency per invoice: about 3–4 s for text PDFs, 10–30 s for scans. On Groq's free tier, rate-limit waits can stretch a scan to about 100 s.
+
+These are synthetic documents; real-world accuracy will differ.
 
 ## Documentation
 - [docs/01-ARCHITECTURE.md](docs/01-ARCHITECTURE.md): architecture, restart-safe jobs, evidence levels, reservations, GST labelling, immutability
