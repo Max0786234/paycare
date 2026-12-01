@@ -1,0 +1,91 @@
+"""Chat client for Hugging Face Inference Providers (OpenAI-compatible router).
+
+Notes
+- Structured output (response_format json_schema) support varies by provider/model; if the
+  provider rejects it we retry once without it. The response is ALWAYS validated by Pydantic.
+- Retries on 429 / 5xx / timeouts with backoff. Failures raise LLMError (the run then fails
+  visibly and the invoice goes to human review — never silently).
+"""
+
+from __future__ import annotations
+
+import time
+from dataclasses import dataclass, field
+from typing import Any, Protocol
+
+import httpx
+
+
+class LLMError(Exception):
+    pass
+
+
+@dataclass
+class LLMResponse:
+    content: str
+    model: str
+    provider: str
+    latency_ms: int
+    usage: dict[str, Any] = field(default_factory=dict)
+    structured: bool = True
+
+
+class ChatClient(Protocol):
+    model: str
+
+    def complete(self, messages: list[dict], json_schema: dict | None) -> LLMResponse: ...
+
+
+class HFChatClient:
+    provider = "huggingface"
+
+    def __init__(self, token: str, model: str, base_url: str = "https://router.huggingface.co/v1",
+                 timeout: float = 120.0, max_retries: int = 3, transport: httpx.BaseTransport | None = None,
+                 sleep=time.sleep):
+        if not token:
+            raise LLMError("HF_TOKEN is not configured")
+        if not model:
+            raise LLMError("No model configured for extraction")
+        self.model = model
+        self._url = base_url.rstrip("/") + "/chat/completions"
+        self._client = httpx.Client(timeout=timeout, transport=transport,
+                                    headers={"Authorization": f"Bearer {token}"})
+        self._retries = max_retries
+        self._sleep = sleep
+
+    def complete(self, messages: list[dict], json_schema: dict | None) -> LLMResponse:
+        body: dict[str, Any] = {"model": self.model, "messages": messages, "temperature": 0, "max_tokens": 4096}
+        structured = json_schema is not None
+        if structured:
+            body["response_format"] = {"type": "json_schema",
+                                       "json_schema": {"name": "invoice", "schema": json_schema, "strict": False}}
+        attempt = 0
+        while True:
+            attempt += 1
+            started = time.perf_counter()
+            try:
+                r = self._client.post(self._url, json=body)
+            except httpx.TimeoutException as exc:
+                if attempt <= self._retries:
+                    self._sleep(2 * attempt)
+                    continue
+                raise LLMError(f"LLM request timed out after {attempt} attempts") from exc
+            except httpx.HTTPError as exc:
+                raise LLMError(f"LLM request failed: {exc.__class__.__name__}") from exc
+            latency = int((time.perf_counter() - started) * 1000)
+            if r.status_code == 400 and structured and "response_format" in r.text.lower():
+                body.pop("response_format", None)
+                structured = False
+                continue
+            if r.status_code in (429, 500, 502, 503, 504) and attempt <= self._retries:
+                self._sleep(2 * attempt)
+                continue
+            if r.status_code >= 400:
+                raise LLMError(f"LLM provider returned HTTP {r.status_code}: {r.text[:300]}")
+            data = r.json()
+            try:
+                content = data["choices"][0]["message"]["content"] or ""
+            except (KeyError, IndexError, TypeError) as exc:
+                raise LLMError("Malformed LLM response (no choices[0].message.content)") from exc
+            return LLMResponse(content=content, model=data.get("model", self.model), provider=self.provider,
+                               latency_ms=latency, usage=data.get("usage") or {}, structured=structured)

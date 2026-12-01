@@ -15,6 +15,8 @@ dependencies = [
     "pymupdf>=1.25",
     "pillow>=11.0",
     "rapidfuzz>=3.10",
+    "httpx>=0.28",
+    "pytesseract>=0.3.13",
 ]
 
 [project.optional-dependencies]
