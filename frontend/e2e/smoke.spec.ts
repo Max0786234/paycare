@@ -18,7 +18,8 @@ test('happy path: submit sample, watch the run, see the decision', async ({ page
     await expect(page.getByText(new RegExp(`\\d+\\. ${stage.replace(/[()]/g, '\\$&')}`))).toBeVisible()
   }
   // AP Executive cannot authorise INR 6.9 lakh; the server-side limit is surfaced
-  await expect(page.getByText(/exceeds your limit/)).toBeVisible()
+  await expect(page.getByText(/exceeds your limit/)).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText('Awaiting authorisation').first()).toBeVisible()
 })
 
 test('dashboard and review queue render', async ({ page }) => {

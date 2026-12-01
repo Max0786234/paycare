@@ -18,7 +18,17 @@ type Tab = 'steps' | 'evidence' | 'lines' | 'history'
 export default function InvoiceDetail() {
   const id = Number(useParams().id)
   const { role } = useRole()
-  const detail = useQuery({ queryKey: ['invoice', id, role], queryFn: () => api.invoice(id) })
+  // Polls while processing as a safety net: SSE drives the live view, but if a proxy drops the
+  // stream's final event the page still settles on its own.
+  const detail = useQuery({
+    queryKey: ['invoice', id, role],
+    queryFn: () => api.invoice(id),
+    refetchInterval: (q) => {
+      const x = q.state.data
+      const processing = !!x && (['RECEIVED', 'PROCESSING'].includes(x.invoice.status) || ['queued', 'running'].includes(x.job?.status ?? ''))
+      return processing ? 2000 : false
+    },
+  })
   const d = detail.data
   const busy = !!d && (['RECEIVED', 'PROCESSING'].includes(d.invoice.status) || ['queued', 'running'].includes(d.job?.status ?? ''))
   const { live } = useLive(id, busy)
