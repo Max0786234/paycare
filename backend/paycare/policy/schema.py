@@ -67,6 +67,8 @@ CHECK_CATALOG: dict[str, CheckDef] = {
         # lines
         _c("LINE_UNMATCHED", "lines", "review", "review", "Invoice line has no matching PO line"),
         _c("LINE_MATCH_AI_SUGGESTED", "lines", "review", "review", "Line mapping proposed by AI; confirm"),
+        _c("LINE_MATCH_AMBIGUOUS", "lines", "review", "review",
+           "Several PO lines match an invoice line almost equally well; confirm the mapping"),
         _c("PRICE_WITHIN_TOLERANCE", "lines", "info", "info", "Unit price differs but within tolerance"),
         _c("PRICE_OVER_TOLERANCE", "lines", "review", "review", "Unit price exceeds tolerance"),
         _c("QTY_EXCEEDS_ORDERED", "lines", "review", "review", "Billed quantity exceeds remaining ordered quantity"),

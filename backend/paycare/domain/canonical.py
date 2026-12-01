@@ -63,4 +63,4 @@ class CanonicalInvoice(BaseModel):
 
 # Critical fields: missing or unverified values on these trigger human review (docs §4).
 CRITICAL_HEADER_FIELDS: tuple[str, ...] = ("invoice_number", "invoice_date", "vendor_gstin", "total")
-CRITICAL_LINE_FIELDS: tuple[str, ...] = ("qty", "unit_price", "line_total")
+CRITICAL_LINE_FIELDS: tuple[str, ...] = ("qty", "unit_price")  # plus taxable_value OR line_total
