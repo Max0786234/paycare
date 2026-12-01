@@ -1,25 +1,15 @@
 from fastapi import APIRouter, Depends
-from sqlalchemy import select, text
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from paycare.db.models import USER_ROLES, PolicyVersion
+from paycare.config import get_settings
+from paycare.db.models import USER_ROLES
 from paycare.db.session import get_session
-from paycare.policy import CHECK_CATALOG, DEFAULT_POLICY, Policy
+from paycare.docintel import ocr
+from paycare.policy import CHECK_CATALOG
+from paycare.workflow.stages import PIPELINE_STAGES
 
 router = APIRouter(prefix="/api", tags=["system"])
-
-PIPELINE_STAGES = [
-    ("intake", "Intake"),
-    ("document", "Document analysis"),
-    ("extraction", "Extraction"),
-    ("evidence", "Evidence verification"),
-    ("vendor", "Vendor identification"),
-    ("po", "PO discovery"),
-    ("lines", "Line matching"),
-    ("receipt", "Receipt check (GRN)"),
-    ("tax_duplicates", "Tax, arithmetic & duplicates"),
-    ("decision", "Decision"),
-]
 
 
 @router.get("/health")
@@ -35,6 +25,7 @@ def health(db: Session = Depends(get_session)) -> dict:
 
 @router.get("/meta")
 def meta() -> dict:
+    s = get_settings()
     return {
         "stages": [{"key": k, "label": label} for k, label in PIPELINE_STAGES],
         "roles": list(USER_ROLES),
@@ -43,12 +34,11 @@ def meta() -> dict:
             "GST registration not verified — no authoritative registry was consulted. "
             "GSTIN format and checksum checks are offline validity checks only."
         ),
+        "capabilities": {
+            "llm_configured": bool(s.hf_token and (s.extract_text_model or s.extract_vision_model)),
+            "llm_provider": "Hugging Face Inference Providers",
+            "text_model": s.extract_text_model or s.extract_vision_model or None,
+            "vision_model": s.extract_vision_model or None,
+            "ocr_available": ocr.tesseract_available(),
+        },
     }
-
-
-@router.get("/policy/active")
-def active_policy(db: Session = Depends(get_session)) -> dict:
-    row = db.scalars(select(PolicyVersion).where(PolicyVersion.is_active)).first()
-    if row is None:
-        return {"version": None, "source": "built-in default", "config": DEFAULT_POLICY.model_dump(mode="json")}
-    return {"version": row.version, "source": "database", "config": Policy.model_validate(row.config).model_dump(mode="json")}
