@@ -1,0 +1,75 @@
+{
+  "id": "X8",
+  "file": "invoices/X8_orbit_gstin_typo.pdf",
+  "sha256": "d618e0e9e8a32e95de7bca06aea802738b4e7c11fd40a4c5f3ea1e18431889bb",
+  "scenario": "coverage",
+  "title": "Vendor GSTIN printed with a typo (checksum fails)",
+  "layout": "modern",
+  "scanned": false,
+  "scan_quality": null,
+  "printed_fields_note": "Ground truth contains only what is printed; unprinted fields are null.",
+  "invoice": {
+    "document_type": "invoice",
+    "invoice_number": "OSS-26-0412",
+    "invoice_date": "2026-11-08",
+    "vendor_name": "Orbit Security Systems",
+    "vendor_gstin": "24HUVFO0391U1ZT",
+    "vendor_address": null,
+    "buyer_name": "ABC Technologies Pvt. Ltd.",
+    "buyer_gstin": "29AABCA4821K1ZN",
+    "po_reference": "PO-2026-0116",
+    "reference_notes": null,
+    "place_of_supply": "Karnataka (29)",
+    "currency": "INR",
+    "prices_include_tax": false,
+    "lines": [
+      {
+        "line_no": 1,
+        "description": "4MP IP Dome Camera",
+        "item_code": "CCTV-DOME",
+        "hsn_sac": null,
+        "qty": "16",
+        "uom": null,
+        "unit_price": "4800",
+        "discount": null,
+        "taxable_value": "76800.00",
+        "tax_rate": null,
+        "cgst_amount": null,
+        "sgst_amount": null,
+        "igst_amount": null,
+        "line_total": null
+      },
+      {
+        "line_no": 2,
+        "description": "16-Channel Network Video Recorder",
+        "item_code": "NVR-16",
+        "hsn_sac": null,
+        "qty": "1",
+        "uom": null,
+        "unit_price": "18500",
+        "discount": null,
+        "taxable_value": "18500.00",
+        "tax_rate": null,
+        "cgst_amount": null,
+        "sgst_amount": null,
+        "igst_amount": null,
+        "line_total": null
+      }
+    ],
+    "subtotal": "95300.00",
+    "cgst_total": null,
+    "sgst_total": null,
+    "igst_total": "17154.00",
+    "tax_total": null,
+    "round_off": null,
+    "total": "112454.00"
+  },
+  "expected": {
+    "outcome": "REVIEW_REQUIRED",
+    "must_flag": [
+      "GSTIN_CHECKSUM"
+    ],
+    "vendor_code": "V014",
+    "po_number": "PO-2026-0116"
+  }
+}

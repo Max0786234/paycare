@@ -1,0 +1,91 @@
+{
+  "id": "X9",
+  "file": "invoices/X9_matrix_unmatched_line.pdf",
+  "sha256": "199829ee3a16c0e6b4f637788aef497a14603d8141b6a6575691c7f0fc86f9d6",
+  "scenario": "coverage",
+  "title": "Extra charge line not on the PO",
+  "layout": "services",
+  "scanned": false,
+  "scan_quality": null,
+  "printed_fields_note": "Ground truth contains only what is printed; unprinted fields are null.",
+  "invoice": {
+    "document_type": "invoice",
+    "invoice_number": "MPC/AMC/77",
+    "invoice_date": "2026-11-03",
+    "vendor_name": "Matrix Printers & Copiers",
+    "vendor_gstin": "29SAYFM4201P1Z0",
+    "vendor_address": null,
+    "buyer_name": "ABC Technologies Pvt. Ltd.",
+    "buyer_gstin": "29AABCA4821K1ZN",
+    "po_reference": "PO-2026-0117",
+    "reference_notes": null,
+    "place_of_supply": "Karnataka (29)",
+    "currency": "INR",
+    "prices_include_tax": false,
+    "lines": [
+      {
+        "line_no": 1,
+        "description": "Annual maintenance contract \u2014 printers & copiers",
+        "item_code": null,
+        "hsn_sac": "998713",
+        "qty": "1",
+        "uom": "EA",
+        "unit_price": "36000",
+        "discount": null,
+        "taxable_value": "36000.00",
+        "tax_rate": null,
+        "cgst_amount": null,
+        "sgst_amount": null,
+        "igst_amount": null,
+        "line_total": null
+      },
+      {
+        "line_no": 2,
+        "description": "HP 26A Black Toner Cartridge",
+        "item_code": null,
+        "hsn_sac": "8443",
+        "qty": "4",
+        "uom": "EA",
+        "unit_price": "6900",
+        "discount": null,
+        "taxable_value": "27600.00",
+        "tax_rate": null,
+        "cgst_amount": null,
+        "sgst_amount": null,
+        "igst_amount": null,
+        "line_total": null
+      },
+      {
+        "line_no": 3,
+        "description": "On-site installation & calibration charges",
+        "item_code": null,
+        "hsn_sac": "998713",
+        "qty": "1",
+        "uom": "EA",
+        "unit_price": "2500",
+        "discount": null,
+        "taxable_value": "2500.00",
+        "tax_rate": null,
+        "cgst_amount": null,
+        "sgst_amount": null,
+        "igst_amount": null,
+        "line_total": null
+      }
+    ],
+    "subtotal": "66100.00",
+    "cgst_total": "5949.00",
+    "sgst_total": "5949.00",
+    "igst_total": null,
+    "tax_total": null,
+    "round_off": null,
+    "total": "77998.00"
+  },
+  "expected": {
+    "outcome": "REVIEW_REQUIRED",
+    "must_flag": [
+      "LINE_UNMATCHED"
+    ],
+    "vendor_code": "V022",
+    "po_number": "PO-2026-0117"
+  }
+}

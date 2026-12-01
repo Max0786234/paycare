@@ -1,0 +1,58 @@
+{
+  "id": "X4",
+  "file": "invoices/X4_cloudnest_services_two_way.pdf",
+  "sha256": "dc6e93d1ef8a96b9d6f4da1b2e98151e953229775fadb0a9d55aed08dc4a3f25",
+  "scenario": "coverage",
+  "title": "Services invoice, two-way match (no GRN)",
+  "layout": "services",
+  "scanned": false,
+  "scan_quality": null,
+  "printed_fields_note": "Ground truth contains only what is printed; unprinted fields are null.",
+  "invoice": {
+    "document_type": "invoice",
+    "invoice_number": "CN-2026-00314",
+    "invoice_date": "2026-11-02",
+    "vendor_name": "CloudNest Software Pvt. Ltd.",
+    "vendor_gstin": "29URACC5354K1ZX",
+    "vendor_address": null,
+    "buyer_name": "ABC Technologies Pvt. Ltd.",
+    "buyer_gstin": "29AABCA4821K1ZN",
+    "po_reference": "PO-2026-0108",
+    "reference_notes": null,
+    "place_of_supply": "Karnataka (29)",
+    "currency": "INR",
+    "prices_include_tax": false,
+    "lines": [
+      {
+        "line_no": 1,
+        "description": "Microsoft 365 Business Standard licence (annual, per user)",
+        "item_code": null,
+        "hsn_sac": "997331",
+        "qty": "8",
+        "uom": "EA",
+        "unit_price": "9400",
+        "discount": null,
+        "taxable_value": "75200.00",
+        "tax_rate": null,
+        "cgst_amount": null,
+        "sgst_amount": null,
+        "igst_amount": null,
+        "line_total": null
+      }
+    ],
+    "subtotal": "75200.00",
+    "cgst_total": "6768.00",
+    "sgst_total": "6768.00",
+    "igst_total": null,
+    "tax_total": null,
+    "round_off": null,
+    "total": "88736.00"
+  },
+  "expected": {
+    "outcome": "APPROVED_FOR_AUTHORISATION",
+    "routed_to": "ap_executive",
+    "vendor_code": "V008",
+    "po_number": "PO-2026-0108",
+    "po_match": "explicit"
+  }
+}

@@ -1,0 +1,283 @@
+{
+  "seed_version": "2026.12-v1",
+  "invoices": {
+    "H1": {
+      "file": "invoices/H1_techworld_happy.pdf",
+      "title": "Clean digital invoice, exact PO, full GRN",
+      "scanned": false
+    },
+    "E1a": {
+      "file": "invoices/E1a_northstar_split_first.pdf",
+      "title": "First split invoice: 6 of 10 laptops",
+      "scanned": false
+    },
+    "E1b": {
+      "file": "invoices/E1b_northstar_split_overbill.pdf",
+      "title": "Second split invoice bills 5 when only 4 received units remain",
+      "scanned": false
+    },
+    "E1c": {
+      "file": "invoices/E1c_northstar_split_rebill.pdf",
+      "title": "Corrected re-bill for the remaining 4 units",
+      "scanned": false
+    },
+    "E2a": {
+      "file": "invoices/E2a_sharma_scanned_implied_po.pdf",
+      "title": "Poor scan with no PO number (implied reference) \u2014 PO must be inferred",
+      "scanned": true
+    },
+    "E2b": {
+      "file": "invoices/E2b_kaveri_scanned_missing_total.pdf",
+      "title": "Poor scan, stained, no total printed \u2014 critical field missing",
+      "scanned": true
+    },
+    "E3a": {
+      "file": "invoices/E3a_mumbai_original.pdf",
+      "title": "Original invoice (approved first)",
+      "scanned": false
+    },
+    "E3b": {
+      "file": "invoices/E3b_mumbai_resent_copy_scan.pdf",
+      "title": "Same invoice re-sent from another template and scanned; number reformatted",
+      "scanned": true
+    },
+    "E3c": {
+      "file": "invoices/E3c_mumbai_suspected_duplicate.pdf",
+      "title": "Different number, same amount two days later \u2014 suspected duplicate",
+      "scanned": false
+    },
+    "E4a": {
+      "file": "invoices/E4a_chennai_price_over_tolerance.pdf",
+      "title": "Monitors billed 3% above PO price (tolerance 1% / INR 500)",
+      "scanned": false
+    },
+    "E4b": {
+      "file": "invoices/E4b_bds_wrong_tax_type.pdf",
+      "title": "Intra-state vendor charges IGST; one price 0.8% over (within tolerance)",
+      "scanned": false
+    },
+    "X1": {
+      "file": "invoices/X1_prime_blocked_vendor.pdf",
+      "title": "Invoice from a blocked vendor",
+      "scanned": false
+    },
+    "X2": {
+      "file": "invoices/X2_quickfix_unknown_vendor.pdf",
+      "title": "Vendor not in master; PO reference does not exist",
+      "scanned": false
+    },
+    "X3": {
+      "file": "invoices/X3_pune_arithmetic_error.pdf",
+      "title": "Line amount does not equal qty x rate",
+      "scanned": false
+    },
+    "X4": {
+      "file": "invoices/X4_cloudnest_services_two_way.pdf",
+      "title": "Services invoice, two-way match (no GRN)",
+      "scanned": false
+    },
+    "X5": {
+      "file": "invoices/X5_silverline_tax_inclusive.pdf",
+      "title": "Retail-style invoice with tax-inclusive prices",
+      "scanned": false
+    },
+    "X6": {
+      "file": "invoices/X6_deccan_closed_po.pdf",
+      "title": "Invoice against a closed PO",
+      "scanned": false
+    },
+    "X7": {
+      "file": "invoices/X7_apex_no_grn_scan.pdf",
+      "title": "Good scan; goods not yet received (no GRN)",
+      "scanned": true
+    },
+    "X8": {
+      "file": "invoices/X8_orbit_gstin_typo.pdf",
+      "title": "Vendor GSTIN printed with a typo (checksum fails)",
+      "scanned": false
+    },
+    "X9": {
+      "file": "invoices/X9_matrix_unmatched_line.pdf",
+      "title": "Extra charge line not on the PO",
+      "scanned": false
+    },
+    "X10": {
+      "file": "invoices/X10_horizon_clean_scan.pdf",
+      "title": "Good-quality scan that matches fully",
+      "scanned": true
+    }
+  },
+  "scenarios": [
+    {
+      "key": "happy",
+      "title": "Happy path \u2014 clean invoice to authorisation",
+      "story": "A clean digital invoice that matches PO-2026-0101 and its goods receipt exactly. All checks pass; it is routed to the Finance Manager because it exceeds the AP limit.",
+      "steps": [
+        {
+          "action": "submit",
+          "invoice": "H1"
+        },
+        {
+          "action": "approve",
+          "invoice": "H1",
+          "role": "finance_manager",
+          "comment": "Matches PO and GRN."
+        }
+      ]
+    },
+    {
+      "key": "edge1_split",
+      "title": "Edge case 1 \u2014 split invoices over-bill cumulatively",
+      "story": "PO for 10 laptops received in two deliveries (6 + 4). The first invoice (6) is approved. The second bills 5 although only 4 received units remain \u2192 review. After rejection, the vendor's corrected re-bill for 4 passes.",
+      "steps": [
+        {
+          "action": "submit",
+          "invoice": "E1a"
+        },
+        {
+          "action": "approve",
+          "invoice": "E1a",
+          "role": "finance_manager",
+          "comment": "First delivery, matches GRN-2026-0202."
+        },
+        {
+          "action": "submit",
+          "invoice": "E1b"
+        },
+        {
+          "action": "reject",
+          "invoice": "E1b",
+          "role": "ap_executive",
+          "comment": "Over-billed by 1 unit across invoices; requested revised invoice."
+        },
+        {
+          "action": "submit",
+          "invoice": "E1c"
+        }
+      ]
+    },
+    {
+      "key": "edge2_scanned",
+      "title": "Edge case 2 \u2014 poor scans: implied PO and missing total",
+      "story": "A poor-quality scan with no PO number ('your order dated 14-Oct'): PayCare infers the PO from the vendor's open POs and line items, and asks a human to confirm. A second scan has no readable total: critical field missing \u2192 review, never guessed.",
+      "steps": [
+        {
+          "action": "submit",
+          "invoice": "E2a"
+        },
+        {
+          "action": "submit",
+          "invoice": "E2b"
+        }
+      ]
+    },
+    {
+      "key": "edge3_duplicate",
+      "title": "Edge case 3 \u2014 near-duplicate resubmission",
+      "story": "The original invoice is approved. The vendor re-sends it from another template, scanned, with the number formatted INV/2026/42 \u2192 blocked as a duplicate of the original. A third invoice with a new number but identical amount two days later is flagged as suspected.",
+      "steps": [
+        {
+          "action": "submit",
+          "invoice": "E3a"
+        },
+        {
+          "action": "approve",
+          "invoice": "E3a",
+          "role": "finance_manager",
+          "comment": "Matches PO and GRN."
+        },
+        {
+          "action": "submit",
+          "invoice": "E3b"
+        },
+        {
+          "action": "submit",
+          "invoice": "E3c"
+        }
+      ]
+    },
+    {
+      "key": "edge4_tolerance_gst",
+      "title": "Edge case 4 \u2014 price tolerance, live policy change, GST type",
+      "story": "Monitors billed 3% over the PO price exceed the 1% / INR 500 tolerance \u2192 review. An admin raises the tolerance (new policy version) and reprocesses: a new run is created and passes, while run 1 stays on record. Separately, an intra-state vendor charging IGST is flagged.",
+      "steps": [
+        {
+          "action": "submit",
+          "invoice": "E4a"
+        },
+        {
+          "action": "policy_change",
+          "role": "admin",
+          "changes": {
+            "price_tolerance": {
+              "pct": "3.5",
+              "abs": "1000"
+            }
+          },
+          "note": "Negotiated price revision window for Q4"
+        },
+        {
+          "action": "reprocess",
+          "invoice": "E4a",
+          "expect_outcome": "APPROVED_FOR_AUTHORISATION"
+        },
+        {
+          "action": "policy_restore",
+          "role": "admin",
+          "note": "Restore baseline tolerance"
+        },
+        {
+          "action": "submit",
+          "invoice": "E4b"
+        }
+      ]
+    },
+    {
+      "key": "coverage",
+      "title": "Coverage set \u2014 additional rules",
+      "story": "Independent invoices exercising blocked/unknown vendors, arithmetic errors, two-way services matching, tax-inclusive pricing, closed POs, missing GRNs, GSTIN typos, unmatched lines and a clean scan.",
+      "steps": [
+        {
+          "action": "submit",
+          "invoice": "X1"
+        },
+        {
+          "action": "submit",
+          "invoice": "X2"
+        },
+        {
+          "action": "submit",
+          "invoice": "X3"
+        },
+        {
+          "action": "submit",
+          "invoice": "X4"
+        },
+        {
+          "action": "submit",
+          "invoice": "X5"
+        },
+        {
+          "action": "submit",
+          "invoice": "X6"
+        },
+        {
+          "action": "submit",
+          "invoice": "X7"
+        },
+        {
+          "action": "submit",
+          "invoice": "X8"
+        },
+        {
+          "action": "submit",
+          "invoice": "X9"
+        },
+        {
+          "action": "submit",
+          "invoice": "X10"
+        }
+      ]
+    }
+  ]
+}

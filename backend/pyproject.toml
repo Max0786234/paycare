@@ -11,6 +11,9 @@ dependencies = [
     "alembic>=1.14",
     "pydantic>=2.9",
     "pydantic-settings>=2.6",
+    "reportlab>=4.2",
+    "pymupdf>=1.25",
+    "pillow>=11.0",
 ]
 
 [project.optional-dependencies]

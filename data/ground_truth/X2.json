@@ -1,0 +1,58 @@
+{
+  "id": "X2",
+  "file": "invoices/X2_quickfix_unknown_vendor.pdf",
+  "sha256": "bf2bb48b403e9fa9ea8fd0f73747b7bafa9cc8292d4afc53ba5bcbea68166a74",
+  "scenario": "coverage",
+  "title": "Vendor not in master; PO reference does not exist",
+  "layout": "retail",
+  "scanned": false,
+  "scan_quality": null,
+  "printed_fields_note": "Ground truth contains only what is printed; unprinted fields are null.",
+  "invoice": {
+    "document_type": "invoice",
+    "invoice_number": "QF-1021",
+    "invoice_date": "2026-11-09",
+    "vendor_name": "Quickfix Hardware Traders",
+    "vendor_gstin": "29DCKPQ2070U1ZJ",
+    "vendor_address": null,
+    "buyer_name": "ABC Technologies Pvt. Ltd.",
+    "buyer_gstin": "29AABCA4821K1ZN",
+    "po_reference": "PO-2026-0199",
+    "reference_notes": null,
+    "place_of_supply": "Karnataka (29)",
+    "currency": "INR",
+    "prices_include_tax": true,
+    "lines": [
+      {
+        "line_no": 1,
+        "description": "Logitech MK270 Wireless Keyboard & Mouse Combo",
+        "item_code": null,
+        "hsn_sac": "8471",
+        "qty": "5",
+        "uom": "EA",
+        "unit_price": "2006.00",
+        "discount": null,
+        "taxable_value": null,
+        "tax_rate": "18",
+        "cgst_amount": null,
+        "sgst_amount": null,
+        "igst_amount": null,
+        "line_total": "10030.00"
+      }
+    ],
+    "subtotal": "8500.00",
+    "cgst_total": "765.00",
+    "sgst_total": "765.00",
+    "igst_total": null,
+    "tax_total": null,
+    "round_off": "0.00",
+    "total": "10030"
+  },
+  "expected": {
+    "outcome": "REVIEW_REQUIRED",
+    "must_flag": [
+      "VENDOR_UNKNOWN",
+      "PO_NOT_FOUND"
+    ]
+  }
+}

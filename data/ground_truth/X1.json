@@ -1,0 +1,58 @@
+{
+  "id": "X1",
+  "file": "invoices/X1_prime_blocked_vendor.pdf",
+  "sha256": "8dc438c6b218b8b76f667c8c746d19cf77460d6e7252faa7310ee228828f3215",
+  "scenario": "coverage",
+  "title": "Invoice from a blocked vendor",
+  "layout": "retail",
+  "scanned": false,
+  "scan_quality": null,
+  "printed_fields_note": "Ground truth contains only what is printed; unprinted fields are null.",
+  "invoice": {
+    "document_type": "invoice",
+    "invoice_number": "PGT/889",
+    "invoice_date": "2026-11-08",
+    "vendor_name": "Prime Gadgets Trading Co.",
+    "vendor_gstin": "19VRGFP8387H1Z0",
+    "vendor_address": null,
+    "buyer_name": "ABC Technologies Pvt. Ltd.",
+    "buyer_gstin": "29AABCA4821K1ZN",
+    "po_reference": "PO-2026-0109",
+    "reference_notes": null,
+    "place_of_supply": "Karnataka (29)",
+    "currency": "INR",
+    "prices_include_tax": true,
+    "lines": [
+      {
+        "line_no": 1,
+        "description": "Logitech MK270 Wireless Keyboard & Mouse Combo",
+        "item_code": null,
+        "hsn_sac": "8471",
+        "qty": "10",
+        "uom": "EA",
+        "unit_price": "1947.00",
+        "discount": null,
+        "taxable_value": null,
+        "tax_rate": "18",
+        "cgst_amount": null,
+        "sgst_amount": null,
+        "igst_amount": null,
+        "line_total": "19470.00"
+      }
+    ],
+    "subtotal": "16500.00",
+    "cgst_total": null,
+    "sgst_total": null,
+    "igst_total": "2970.00",
+    "tax_total": null,
+    "round_off": "0.00",
+    "total": "19470"
+  },
+  "expected": {
+    "outcome": "BLOCKED",
+    "must_flag": [
+      "VENDOR_BLOCKED"
+    ],
+    "vendor_code": "V020"
+  }
+}

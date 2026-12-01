@@ -1,0 +1,80 @@
+{
+  "id": "E4b",
+  "file": "invoices/E4b_bds_wrong_tax_type.pdf",
+  "sha256": "be902948883cf1f49ad8de6fd59c27a1aee9d16ea0c6f41c000887a009dc07b7",
+  "scenario": "edge4_gst",
+  "title": "Intra-state vendor charges IGST; one price 0.8% over (within tolerance)",
+  "layout": "modern",
+  "scanned": false,
+  "scan_quality": null,
+  "printed_fields_note": "Ground truth contains only what is printed; unprinted fields are null.",
+  "invoice": {
+    "document_type": "invoice",
+    "invoice_number": "BDS-INV-7781",
+    "invoice_date": "2026-11-07",
+    "vendor_name": "Bangalore Digital Systems Private Limited",
+    "vendor_gstin": "29UJNCB8652W1Z6",
+    "vendor_address": null,
+    "buyer_name": "ABC Technologies Pvt. Ltd.",
+    "buyer_gstin": "29AABCA4821K1ZN",
+    "po_reference": "PO-2026-0106",
+    "reference_notes": null,
+    "place_of_supply": "Karnataka (29)",
+    "currency": "INR",
+    "prices_include_tax": false,
+    "lines": [
+      {
+        "line_no": 1,
+        "description": "Dell Latitude 5440 Laptop (i5, 16GB RAM, 512GB SSD)",
+        "item_code": "LAP-5440",
+        "hsn_sac": null,
+        "qty": "5",
+        "uom": null,
+        "unit_price": "50400",
+        "discount": null,
+        "taxable_value": "252000.00",
+        "tax_rate": null,
+        "cgst_amount": null,
+        "sgst_amount": null,
+        "igst_amount": null,
+        "line_total": null
+      },
+      {
+        "line_no": 2,
+        "description": "Dell P2423 24-inch IPS Monitor",
+        "item_code": "MON-24",
+        "hsn_sac": null,
+        "qty": "5",
+        "uom": null,
+        "unit_price": "12000",
+        "discount": null,
+        "taxable_value": "60000.00",
+        "tax_rate": null,
+        "cgst_amount": null,
+        "sgst_amount": null,
+        "igst_amount": null,
+        "line_total": null
+      }
+    ],
+    "subtotal": "312000.00",
+    "cgst_total": null,
+    "sgst_total": null,
+    "igst_total": "56160.00",
+    "tax_total": null,
+    "round_off": null,
+    "total": "368160.00"
+  },
+  "expected": {
+    "outcome": "REVIEW_REQUIRED",
+    "must_flag": [
+      "GST_TYPE_BY_STATE",
+      "PRICE_WITHIN_TOLERANCE"
+    ],
+    "must_not_flag": [
+      "PRICE_OVER_TOLERANCE"
+    ],
+    "vendor_code": "V006",
+    "po_number": "PO-2026-0106",
+    "po_match": "explicit"
+  }
+}

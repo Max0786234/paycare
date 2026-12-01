@@ -1,0 +1,75 @@
+{
+  "id": "X3",
+  "file": "invoices/X3_pune_arithmetic_error.pdf",
+  "sha256": "41deb8522c8a28c7fa3ec526b47b65351ac5c0a044fe0e2619458f8d29916462",
+  "scenario": "coverage",
+  "title": "Line amount does not equal qty x rate",
+  "layout": "classic",
+  "scanned": false,
+  "scan_quality": null,
+  "printed_fields_note": "Ground truth contains only what is printed; unprinted fields are null.",
+  "invoice": {
+    "document_type": "invoice",
+    "invoice_number": "PFW/2026/208",
+    "invoice_date": "2026-11-06",
+    "vendor_name": "Pune Furniture Works",
+    "vendor_gstin": "27LFKFP9008D1ZM",
+    "vendor_address": null,
+    "buyer_name": "ABC Technologies Pvt. Ltd.",
+    "buyer_gstin": "29AABCA4821K1ZN",
+    "po_reference": "PO-2026-0115",
+    "reference_notes": null,
+    "place_of_supply": "Karnataka (29)",
+    "currency": "INR",
+    "prices_include_tax": false,
+    "lines": [
+      {
+        "line_no": 1,
+        "description": "Office Desk 1400 x 600 mm (laminated)",
+        "item_code": null,
+        "hsn_sac": "9403",
+        "qty": "10",
+        "uom": "EA",
+        "unit_price": "14200",
+        "discount": null,
+        "taxable_value": "145000",
+        "tax_rate": "18",
+        "cgst_amount": null,
+        "sgst_amount": null,
+        "igst_amount": "26100.00",
+        "line_total": "171100.00"
+      },
+      {
+        "line_no": 2,
+        "description": "Ergonomic Office Chair (mesh back, adjustable)",
+        "item_code": null,
+        "hsn_sac": "9401",
+        "qty": "10",
+        "uom": "EA",
+        "unit_price": "9500",
+        "discount": null,
+        "taxable_value": "95000.00",
+        "tax_rate": "18",
+        "cgst_amount": null,
+        "sgst_amount": null,
+        "igst_amount": "17100.00",
+        "line_total": "112100.00"
+      }
+    ],
+    "subtotal": "240000.00",
+    "cgst_total": null,
+    "sgst_total": null,
+    "igst_total": "43200.00",
+    "tax_total": "43200.00",
+    "round_off": "0.00",
+    "total": "283200"
+  },
+  "expected": {
+    "outcome": "REVIEW_REQUIRED",
+    "must_flag": [
+      "INTERNALLY_CONSISTENT"
+    ],
+    "vendor_code": "V010",
+    "po_number": "PO-2026-0115"
+  }
+}

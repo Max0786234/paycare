@@ -1,0 +1,76 @@
+{
+  "id": "E2a",
+  "file": "invoices/E2a_sharma_scanned_implied_po.pdf",
+  "sha256": "0002de9240f49c82c7fac636cf8ce3808ba7a65df0cfa4cee349120705338e1f",
+  "scenario": "edge2_scanned",
+  "title": "Poor scan with no PO number (implied reference) \u2014 PO must be inferred",
+  "layout": "classic",
+  "scanned": true,
+  "scan_quality": "poor",
+  "printed_fields_note": "Ground truth contains only what is printed; unprinted fields are null.",
+  "invoice": {
+    "document_type": "invoice",
+    "invoice_number": "SOS/412",
+    "invoice_date": "2026-11-05",
+    "vendor_name": "Sharma Office Supplies",
+    "vendor_gstin": "29LBRPS3866W1ZM",
+    "vendor_address": null,
+    "buyer_name": "ABC Technologies Pvt. Ltd.",
+    "buyer_gstin": "29AABCA4821K1ZN",
+    "po_reference": null,
+    "reference_notes": "Ref: your order dated 14-Oct-2026",
+    "place_of_supply": "Karnataka (29)",
+    "currency": "INR",
+    "prices_include_tax": false,
+    "lines": [
+      {
+        "line_no": 1,
+        "description": "Ergonomic Office Chair (mesh back, adjustable)",
+        "item_code": null,
+        "hsn_sac": "9401",
+        "qty": "12",
+        "uom": "EA",
+        "unit_price": "9500",
+        "discount": null,
+        "taxable_value": "114000.00",
+        "tax_rate": "18",
+        "cgst_amount": "10260.00",
+        "sgst_amount": "10260.00",
+        "igst_amount": null,
+        "line_total": "134520.00"
+      },
+      {
+        "line_no": 2,
+        "description": "Office Desk 1400 x 600 mm (laminated)",
+        "item_code": null,
+        "hsn_sac": "9403",
+        "qty": "6",
+        "uom": "EA",
+        "unit_price": "14200",
+        "discount": null,
+        "taxable_value": "85200.00",
+        "tax_rate": "18",
+        "cgst_amount": "7668.00",
+        "sgst_amount": "7668.00",
+        "igst_amount": null,
+        "line_total": "100536.00"
+      }
+    ],
+    "subtotal": "199200.00",
+    "cgst_total": "17928.00",
+    "sgst_total": "17928.00",
+    "igst_total": null,
+    "tax_total": "35856.00",
+    "round_off": "0.00",
+    "total": "235056"
+  },
+  "expected": {
+    "outcome": "REVIEW_REQUIRED",
+    "must_flag": [
+      "PO_INFERRED"
+    ],
+    "vendor_code": "V003",
+    "po_number": "PO-2026-0103",
+    "po_match": "inferred"
+  }
+}

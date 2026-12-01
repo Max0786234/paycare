@@ -1,0 +1,59 @@
+{
+  "id": "X10",
+  "file": "invoices/X10_horizon_clean_scan.pdf",
+  "sha256": "615e7f9031de413b6e18195da4c9ca5abaa8d602d75e26b2e3035d55ac0276f3",
+  "scenario": "coverage",
+  "title": "Good-quality scan that matches fully",
+  "layout": "classic",
+  "scanned": true,
+  "scan_quality": "good",
+  "printed_fields_note": "Ground truth contains only what is printed; unprinted fields are null.",
+  "invoice": {
+    "document_type": "invoice",
+    "invoice_number": "HOI-2026-061",
+    "invoice_date": "2026-11-07",
+    "vendor_name": "Horizon Office Interiors",
+    "vendor_gstin": "29JDFFH4335D1Z5",
+    "vendor_address": null,
+    "buyer_name": "ABC Technologies Pvt. Ltd.",
+    "buyer_gstin": "29AABCA4821K1ZN",
+    "po_reference": "PO-2026-0118",
+    "reference_notes": null,
+    "place_of_supply": "Karnataka (29)",
+    "currency": "INR",
+    "prices_include_tax": false,
+    "lines": [
+      {
+        "line_no": 1,
+        "description": "Steel Filing Cabinet, 4 Drawer",
+        "item_code": null,
+        "hsn_sac": "9403",
+        "qty": "6",
+        "uom": "EA",
+        "unit_price": "11800",
+        "discount": null,
+        "taxable_value": "70800.00",
+        "tax_rate": "18",
+        "cgst_amount": "6372.00",
+        "sgst_amount": "6372.00",
+        "igst_amount": null,
+        "line_total": "83544.00"
+      }
+    ],
+    "subtotal": "70800.00",
+    "cgst_total": "6372.00",
+    "sgst_total": "6372.00",
+    "igst_total": null,
+    "tax_total": "12744.00",
+    "round_off": "0.00",
+    "total": "83544"
+  },
+  "expected": {
+    "outcome": "APPROVED_FOR_AUTHORISATION",
+    "routed_to": "ap_executive",
+    "vendor_code": "V021",
+    "po_number": "PO-2026-0118",
+    "po_match": "explicit",
+    "note": "Approval requires critical fields CROSS_CHECKED on the scan (docs \u00a74)"
+  }
+}

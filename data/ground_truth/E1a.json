@@ -1,0 +1,58 @@
+{
+  "id": "E1a",
+  "file": "invoices/E1a_northstar_split_first.pdf",
+  "sha256": "696ffb85a7d7966bbd6a4c1e7fdd15b217f92967ffa8b98b8139492f76c18213",
+  "scenario": "edge1_split",
+  "title": "First split invoice: 6 of 10 laptops",
+  "layout": "modern",
+  "scanned": false,
+  "scan_quality": null,
+  "printed_fields_note": "Ground truth contains only what is printed; unprinted fields are null.",
+  "invoice": {
+    "document_type": "invoice",
+    "invoice_number": "NSIT-26-1187",
+    "invoice_date": "2026-11-02",
+    "vendor_name": "NORTHSTAR IT SOLUTIONS PVT LTD",
+    "vendor_gstin": "07FCCCN4761E1ZC",
+    "vendor_address": null,
+    "buyer_name": "ABC Technologies Pvt. Ltd.",
+    "buyer_gstin": "29AABCA4821K1ZN",
+    "po_reference": "PO/2026/0102",
+    "reference_notes": null,
+    "place_of_supply": "Karnataka (29)",
+    "currency": "INR",
+    "prices_include_tax": false,
+    "lines": [
+      {
+        "line_no": 1,
+        "description": "Lenovo ThinkPad T14 Gen 4 Laptop (i7, 16GB, 512GB)",
+        "item_code": "LAP-T14",
+        "hsn_sac": null,
+        "qty": "6",
+        "uom": null,
+        "unit_price": "62000",
+        "discount": null,
+        "taxable_value": "372000.00",
+        "tax_rate": null,
+        "cgst_amount": null,
+        "sgst_amount": null,
+        "igst_amount": null,
+        "line_total": null
+      }
+    ],
+    "subtotal": "372000.00",
+    "cgst_total": null,
+    "sgst_total": null,
+    "igst_total": "66960.00",
+    "tax_total": null,
+    "round_off": null,
+    "total": "438960.00"
+  },
+  "expected": {
+    "outcome": "APPROVED_FOR_AUTHORISATION",
+    "routed_to": "finance_manager",
+    "vendor_code": "V002",
+    "po_number": "PO-2026-0102",
+    "po_match": "explicit"
+  }
+}

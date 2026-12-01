@@ -1,0 +1,83 @@
+{
+  "id": "E4a",
+  "file": "invoices/E4a_chennai_price_over_tolerance.pdf",
+  "sha256": "bf0fbe06406dd238da3f031ed58fac765a823bae2acae36f3660cb6482fdccfc",
+  "scenario": "edge4_tolerance",
+  "title": "Monitors billed 3% above PO price (tolerance 1% / INR 500)",
+  "layout": "classic",
+  "scanned": false,
+  "scan_quality": null,
+  "printed_fields_note": "Ground truth contains only what is printed; unprinted fields are null.",
+  "invoice": {
+    "document_type": "invoice",
+    "invoice_number": "CCW/26/0931",
+    "invoice_date": "2026-11-05",
+    "vendor_name": "Chennai Cables & Wires Pvt. Ltd.",
+    "vendor_gstin": "33WUXCC6397W1ZC",
+    "vendor_address": null,
+    "buyer_name": "ABC Technologies Pvt. Ltd.",
+    "buyer_gstin": "29AABCA4821K1ZN",
+    "po_reference": "PO-2026-0105",
+    "reference_notes": null,
+    "place_of_supply": "Karnataka (29)",
+    "currency": "INR",
+    "prices_include_tax": false,
+    "lines": [
+      {
+        "line_no": 1,
+        "description": "Dell P2423 24-inch IPS Monitor",
+        "item_code": null,
+        "hsn_sac": "8528",
+        "qty": "20",
+        "uom": "EA",
+        "unit_price": "12360",
+        "discount": null,
+        "taxable_value": "247200.00",
+        "tax_rate": "18",
+        "cgst_amount": null,
+        "sgst_amount": null,
+        "igst_amount": "44496.00",
+        "line_total": "291696.00"
+      },
+      {
+        "line_no": 2,
+        "description": "Cat6 UTP Cable Box (305 m)",
+        "item_code": null,
+        "hsn_sac": "8544",
+        "qty": "5",
+        "uom": "BOX",
+        "unit_price": "9800",
+        "discount": null,
+        "taxable_value": "49000.00",
+        "tax_rate": "18",
+        "cgst_amount": null,
+        "sgst_amount": null,
+        "igst_amount": "8820.00",
+        "line_total": "57820.00"
+      }
+    ],
+    "subtotal": "296200.00",
+    "cgst_total": null,
+    "sgst_total": null,
+    "igst_total": "53316.00",
+    "tax_total": "53316.00",
+    "round_off": "0.00",
+    "total": "349516"
+  },
+  "expected": {
+    "outcome": "REVIEW_REQUIRED",
+    "must_flag": [
+      "PRICE_OVER_TOLERANCE"
+    ],
+    "vendor_code": "V005",
+    "po_number": "PO-2026-0105",
+    "po_match": "explicit",
+    "after_policy_change": {
+      "price_tolerance": {
+        "pct": "3.5",
+        "abs": "1000"
+      },
+      "outcome": "APPROVED_FOR_AUTHORISATION"
+    }
+  }
+}

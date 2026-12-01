@@ -1,0 +1,62 @@
+{
+  "id": "E1c",
+  "file": "invoices/E1c_northstar_split_rebill.pdf",
+  "sha256": "3f819e63c36724cef1c298b9e557e356d753859679b0df363318e4ab9277ae52",
+  "scenario": "edge1_split",
+  "title": "Corrected re-bill for the remaining 4 units",
+  "layout": "modern",
+  "scanned": false,
+  "scan_quality": null,
+  "printed_fields_note": "Ground truth contains only what is printed; unprinted fields are null.",
+  "invoice": {
+    "document_type": "invoice",
+    "invoice_number": "NSIT-26-1219",
+    "invoice_date": "2026-11-19",
+    "vendor_name": "NORTHSTAR IT SOLUTIONS PVT LTD",
+    "vendor_gstin": "07FCCCN4761E1ZC",
+    "vendor_address": null,
+    "buyer_name": "ABC Technologies Pvt. Ltd.",
+    "buyer_gstin": "29AABCA4821K1ZN",
+    "po_reference": "PO/2026/0102",
+    "reference_notes": null,
+    "place_of_supply": "Karnataka (29)",
+    "currency": "INR",
+    "prices_include_tax": false,
+    "lines": [
+      {
+        "line_no": 1,
+        "description": "Lenovo ThinkPad T14 Gen 4 Laptop (i7, 16GB, 512GB)",
+        "item_code": "LAP-T14",
+        "hsn_sac": null,
+        "qty": "4",
+        "uom": null,
+        "unit_price": "62000",
+        "discount": null,
+        "taxable_value": "248000.00",
+        "tax_rate": null,
+        "cgst_amount": null,
+        "sgst_amount": null,
+        "igst_amount": null,
+        "line_total": null
+      }
+    ],
+    "subtotal": "248000.00",
+    "cgst_total": null,
+    "sgst_total": null,
+    "igst_total": "44640.00",
+    "tax_total": null,
+    "round_off": null,
+    "total": "292640.00"
+  },
+  "expected": {
+    "outcome": "APPROVED_FOR_AUTHORISATION",
+    "routed_to": "finance_manager",
+    "vendor_code": "V002",
+    "po_number": "PO-2026-0102",
+    "po_match": "explicit",
+    "prerequisites": [
+      "E1a approved",
+      "E1b rejected"
+    ]
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "id": "E2b",
+  "file": "invoices/E2b_kaveri_scanned_missing_total.pdf",
+  "sha256": "362a5b9a37d1cc4d37ef90f584edcb706dbb1eba299f7901973f7d9857ca2ec6",
+  "scenario": "edge2_scanned",
+  "title": "Poor scan, stained, no total printed \u2014 critical field missing",
+  "layout": "services",
+  "scanned": true,
+  "scan_quality": "poor",
+  "printed_fields_note": "Ground truth contains only what is printed; unprinted fields are null.",
+  "invoice": {
+    "document_type": "invoice",
+    "invoice_number": "KFS/HK/2026/118",
+    "invoice_date": "2026-11-01",
+    "vendor_name": "Kaveri Facility Services Pvt. Ltd.",
+    "vendor_gstin": "29VVDCK9374M1ZX",
+    "vendor_address": null,
+    "buyer_name": "ABC Technologies Pvt. Ltd.",
+    "buyer_gstin": "29AABCA4821K1ZN",
+    "po_reference": "PO-2026-0107",
+    "reference_notes": null,
+    "place_of_supply": "Karnataka (29)",
+    "currency": "INR",
+    "prices_include_tax": false,
+    "lines": [
+      {
+        "line_no": 1,
+        "description": "Housekeeping services \u2014 November 2026 (monthly contract)",
+        "item_code": null,
+        "hsn_sac": "998533",
+        "qty": "1",
+        "uom": "MON",
+        "unit_price": "85000",
+        "discount": null,
+        "taxable_value": "85000.00",
+        "tax_rate": null,
+        "cgst_amount": null,
+        "sgst_amount": null,
+        "igst_amount": null,
+        "line_total": null
+      }
+    ],
+    "subtotal": "85000.00",
+    "cgst_total": "7650.00",
+    "sgst_total": "7650.00",
+    "igst_total": null,
+    "tax_total": null,
+    "round_off": null,
+    "total": null
+  },
+  "expected": {
+    "outcome": "REVIEW_REQUIRED",
+    "must_flag": [
+      "CRITICAL_FIELD_MISSING"
+    ],
+    "vendor_code": "V007",
+    "po_number": "PO-2026-0107",
+    "po_match": "explicit"
+  }
+}

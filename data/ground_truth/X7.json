@@ -1,0 +1,59 @@
+{
+  "id": "X7",
+  "file": "invoices/X7_apex_no_grn_scan.pdf",
+  "sha256": "4aa39175ca92f5bb08f6579e96004a04655f2d8cddadc51ea07cdb3fb06f3a9c",
+  "scenario": "coverage",
+  "title": "Good scan; goods not yet received (no GRN)",
+  "layout": "classic",
+  "scanned": true,
+  "scan_quality": "good",
+  "printed_fields_note": "Ground truth contains only what is printed; unprinted fields are null.",
+  "invoice": {
+    "document_type": "invoice",
+    "invoice_number": "APS/26/1045",
+    "invoice_date": "2026-11-11",
+    "vendor_name": "Apex Power Solutions Pvt. Ltd.",
+    "vendor_gstin": "29DWCCA9653Y1Z2",
+    "vendor_address": null,
+    "buyer_name": "ABC Technologies Pvt. Ltd.",
+    "buyer_gstin": "29AABCA4821K1ZN",
+    "po_reference": "PO-2026-0113",
+    "reference_notes": null,
+    "place_of_supply": "Karnataka (29)",
+    "currency": "INR",
+    "prices_include_tax": false,
+    "lines": [
+      {
+        "line_no": 1,
+        "description": "APC 3 kVA Online UPS",
+        "item_code": null,
+        "hsn_sac": "8504",
+        "qty": "2",
+        "uom": "EA",
+        "unit_price": "72000",
+        "discount": null,
+        "taxable_value": "144000.00",
+        "tax_rate": "18",
+        "cgst_amount": "12960.00",
+        "sgst_amount": "12960.00",
+        "igst_amount": null,
+        "line_total": "169920.00"
+      }
+    ],
+    "subtotal": "144000.00",
+    "cgst_total": "12960.00",
+    "sgst_total": "12960.00",
+    "igst_total": null,
+    "tax_total": "25920.00",
+    "round_off": "0.00",
+    "total": "169920"
+  },
+  "expected": {
+    "outcome": "REVIEW_REQUIRED",
+    "must_flag": [
+      "GRN_MISSING"
+    ],
+    "vendor_code": "V016",
+    "po_number": "PO-2026-0113"
+  }
+}

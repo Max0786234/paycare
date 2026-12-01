@@ -1,0 +1,95 @@
+{
+  "id": "E3b",
+  "file": "invoices/E3b_mumbai_resent_copy_scan.pdf",
+  "sha256": "d57a064e6c011cccb6f1c836fc941707a078104aa267eaaf821b59aa52f0ebb8",
+  "scenario": "edge3_duplicate",
+  "title": "Same invoice re-sent from another template and scanned; number reformatted",
+  "layout": "classic",
+  "scanned": true,
+  "scan_quality": "medium",
+  "printed_fields_note": "Ground truth contains only what is printed; unprinted fields are null.",
+  "invoice": {
+    "document_type": "invoice",
+    "invoice_number": "INV/2026/42",
+    "invoice_date": "2026-11-04",
+    "vendor_name": "Mumbai Peripherals LLP",
+    "vendor_gstin": "27YDKFM3693U1ZA",
+    "vendor_address": null,
+    "buyer_name": "ABC Technologies Pvt. Ltd.",
+    "buyer_gstin": "29AABCA4821K1ZN",
+    "po_reference": "PO-2026-0104",
+    "reference_notes": null,
+    "place_of_supply": "Karnataka (29)",
+    "currency": "INR",
+    "prices_include_tax": false,
+    "lines": [
+      {
+        "line_no": 1,
+        "description": "LG 27UP850 27-inch 4K Monitor",
+        "item_code": null,
+        "hsn_sac": "8528",
+        "qty": "8",
+        "uom": "EA",
+        "unit_price": "21000",
+        "discount": null,
+        "taxable_value": "168000.00",
+        "tax_rate": "18",
+        "cgst_amount": null,
+        "sgst_amount": null,
+        "igst_amount": "30240.00",
+        "line_total": "198240.00"
+      },
+      {
+        "line_no": 2,
+        "description": "Logitech MK270 Wireless Keyboard & Mouse Combo",
+        "item_code": null,
+        "hsn_sac": "8471",
+        "qty": "20",
+        "uom": "EA",
+        "unit_price": "1650",
+        "discount": null,
+        "taxable_value": "33000.00",
+        "tax_rate": "18",
+        "cgst_amount": null,
+        "sgst_amount": null,
+        "igst_amount": "5940.00",
+        "line_total": "38940.00"
+      },
+      {
+        "line_no": 3,
+        "description": "Logitech H390 USB Headset",
+        "item_code": null,
+        "hsn_sac": "8518",
+        "qty": "20",
+        "uom": "EA",
+        "unit_price": "2100",
+        "discount": null,
+        "taxable_value": "42000.00",
+        "tax_rate": "18",
+        "cgst_amount": null,
+        "sgst_amount": null,
+        "igst_amount": "7560.00",
+        "line_total": "49560.00"
+      }
+    ],
+    "subtotal": "243000.00",
+    "cgst_total": null,
+    "sgst_total": null,
+    "igst_total": "43740.00",
+    "tax_total": "43740.00",
+    "round_off": "0.00",
+    "total": "286740"
+  },
+  "expected": {
+    "outcome": "BLOCKED",
+    "must_flag": [
+      "DUPLICATE_INVOICE_NUMBER"
+    ],
+    "vendor_code": "V004",
+    "po_number": "PO-2026-0104",
+    "po_match": "explicit",
+    "prerequisites": [
+      "E3a submitted"
+    ]
+  }
+}

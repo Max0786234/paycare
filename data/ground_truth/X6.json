@@ -1,0 +1,59 @@
+{
+  "id": "X6",
+  "file": "invoices/X6_deccan_closed_po.pdf",
+  "sha256": "ee3f71117ebf8eb1bf3a06cd02e9f9b0bfe8a946d805e42e80f1eff75a7af635",
+  "scenario": "coverage",
+  "title": "Invoice against a closed PO",
+  "layout": "modern",
+  "scanned": false,
+  "scan_quality": null,
+  "printed_fields_note": "Ground truth contains only what is printed; unprinted fields are null.",
+  "invoice": {
+    "document_type": "invoice",
+    "invoice_number": "DN/26/552",
+    "invoice_date": "2026-11-10",
+    "vendor_name": "Deccan Networks Pvt. Ltd.",
+    "vendor_gstin": "36FPBCD7554W1ZP",
+    "vendor_address": null,
+    "buyer_name": "ABC Technologies Pvt. Ltd.",
+    "buyer_gstin": "29AABCA4821K1ZN",
+    "po_reference": "PO-2026-0110",
+    "reference_notes": null,
+    "place_of_supply": "Karnataka (29)",
+    "currency": "INR",
+    "prices_include_tax": false,
+    "lines": [
+      {
+        "line_no": 1,
+        "description": "Cisco CBS250 24-Port Gigabit Managed Switch",
+        "item_code": "SW-24P",
+        "hsn_sac": null,
+        "qty": "4",
+        "uom": null,
+        "unit_price": "28500",
+        "discount": null,
+        "taxable_value": "114000.00",
+        "tax_rate": null,
+        "cgst_amount": null,
+        "sgst_amount": null,
+        "igst_amount": null,
+        "line_total": null
+      }
+    ],
+    "subtotal": "114000.00",
+    "cgst_total": null,
+    "sgst_total": null,
+    "igst_total": "20520.00",
+    "tax_total": null,
+    "round_off": null,
+    "total": "134520.00"
+  },
+  "expected": {
+    "outcome": "BLOCKED",
+    "must_flag": [
+      "PO_CLOSED"
+    ],
+    "vendor_code": "V009",
+    "po_number": "PO-2026-0110"
+  }
+}
