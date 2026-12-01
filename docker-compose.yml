@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: paycare-db
+    environment:
+      POSTGRES_USER: paycare
+      POSTGRES_PASSWORD: paycare
+      POSTGRES_DB: paycare
+    ports:
+      - "5433:5432"
+    volumes:
+      - paycare_pg:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U paycare -d paycare"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  paycare_pg:

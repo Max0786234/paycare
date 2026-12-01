@@ -1,0 +1,31 @@
+[project]
+name = "paycare"
+version = "0.1.0"
+description = "PayCare - AI-assisted accounts payable invoice processing"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "sqlalchemy>=2.0.36",
+    "psycopg[binary]>=3.2",
+    "alembic>=1.14",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+    "httpx>=0.28",
+]
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["paycare*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
