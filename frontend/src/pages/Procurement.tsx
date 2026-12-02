@@ -2,8 +2,10 @@ import { useQuery } from '@tanstack/react-query'
 import { Search } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { GstModal, GstStatus } from '../components/Gst'
 import { InvoiceStatusBadge, Pill } from '../components/status'
-import { Card, cx, ErrorNote, Input, Modal, Mono, num, PageHeader, Spinner, Table, Tabs, td, th } from '../components/ui'
+import { Button, Card, cx, ErrorNote, Input, Modal, Mono, num, PageHeader, Spinner, Table, Tabs, td, th } from '../components/ui'
+import { useRole } from '../role'
 import { api } from '../lib/api'
 import { dateShort, inr, qty } from '../lib/format'
 
@@ -128,28 +130,50 @@ function PODetail({ number, onClose }: { number: string | null; onClose: () => v
 
 function Vendors() {
   const v = useQuery({ queryKey: ['vendors'], queryFn: api.vendors })
+  const { role } = useRole()
+  const [gstFor, setGstFor] = useState<number | null>(null)
   if (v.isLoading) return <div className="px-5"><Spinner /></div>
+  const isProcurement = role === 'procurement'
   return (
-    <Table>
-      <thead><tr>
-        <th className={th}>Code</th><th className={th}>Legal name</th><th className={th}>GSTIN</th><th className={th}>State</th>
-        <th className={th}>Status</th><th className={th}>Aliases</th><th className={cx(th, 'text-right')}>POs</th><th className={cx(th, 'text-right')}>Invoices</th>
-      </tr></thead>
-      <tbody>
-        {v.data?.map((x) => (
-          <tr key={x.id}>
-            <td className={td}><Mono>{x.code}</Mono></td>
-            <td className={td}>{x.legal_name}</td>
-            <td className={td}><span title={x.gstin_note}><Mono>{x.gstin}</Mono></span></td>
-            <td className={td}>{x.state_code}</td>
-            <td className={td}>{statusPill(x.status)}</td>
-            <td className={cx(td, 'text-xs text-slate-500')}>{x.aliases.join(', ') || '—'}</td>
-            <td className={cx(td, num)}>{x.po_count}</td>
-            <td className={cx(td, num)}>{x.invoice_count}</td>
-          </tr>
-        ))}
-      </tbody>
-    </Table>
+    <>
+      <p className="px-5 pt-3 text-xs text-slate-500">
+        GST registration is checked manually by Procurement on the official GST portal; PayCare calls no registry API.
+        {isProcurement ? ' Use “Verify” to record a check.' : ' Only Procurement can record checks.'}
+      </p>
+      <Table>
+        <thead><tr>
+          <th className={th}>Code</th><th className={th}>Legal name</th><th className={th}>GSTIN</th><th className={th}>State</th>
+          <th className={th}>Status</th><th className={th}>GST registration</th><th className={th}>Aliases</th>
+          <th className={cx(th, 'text-right')}>POs</th><th className={cx(th, 'text-right')}>Invoices</th>
+        </tr></thead>
+        <tbody>
+          {v.data?.map((x) => (
+            <tr key={x.id}>
+              <td className={td}><Mono>{x.code}</Mono></td>
+              <td className={td}>{x.legal_name}</td>
+              <td className={td}><span title={x.gstin_note}><Mono>{x.gstin}</Mono></span></td>
+              <td className={td}>{x.state_code}</td>
+              <td className={td}>{statusPill(x.status)}</td>
+              <td className={td}>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <GstStatus s={x.gst} />
+                  {x.gst?.request_open && <Pill tone="info">requested</Pill>}
+                  {x.gstin && (isProcurement || x.gst?.history_count > 0) && (
+                    <Button size="sm" variant={isProcurement ? 'secondary' : 'ghost'} onClick={() => setGstFor(x.id)}>
+                      {isProcurement ? 'Verify' : 'History'}
+                    </Button>
+                  )}
+                </div>
+              </td>
+              <td className={cx(td, 'text-xs text-slate-500')}>{x.aliases.join(', ') || '—'}</td>
+              <td className={cx(td, num)}>{x.po_count}</td>
+              <td className={cx(td, num)}>{x.invoice_count}</td>
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+      {gstFor !== null && <GstModal vendorId={gstFor} open onClose={() => setGstFor(null)} canRecord={isProcurement} />}
+    </>
   )
 }
 

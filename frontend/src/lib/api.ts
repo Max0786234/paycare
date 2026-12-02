@@ -133,6 +133,33 @@ export type Actions = {
   reprocess: boolean
 }
 
+export type GstHistoryItem = {
+  id: number
+  gstin: string
+  result: 'ACTIVE' | 'CANCELLED' | 'SUSPENDED' | 'NOT_FOUND'
+  legal_name_seen: string | null
+  note: string | null
+  checked_by: { name: string; role: string }
+  checked_at: string
+  corrects_id: number | null
+  source: string
+}
+
+export type GstSummary = {
+  vendor_id: number
+  gstin: string | null
+  legal_name: string
+  latest: GstHistoryItem | null
+  age_days: number | null
+  max_age_days: number
+  expired: boolean
+  request_open: boolean
+  portal_url: string
+  history_count: number
+  can_record?: boolean
+  can_request?: boolean
+}
+
 export type InvoiceDetail = {
   invoice: InvoiceRow & {
     subtotal: string | null
@@ -150,6 +177,7 @@ export type InvoiceDetail = {
   approvals: { action: string; user: { id: number; name: string; role: string }; comment: string | null; amount: string | null; run_id: number; at: string }[]
   reservations: { id: number; po_number: string; po_line_no: number; description: string; qty: string; amount: string; state: string; release_reason: string | null; run_id: number; created_at: string; closed_at: string | null }[]
   actions: Actions
+  gst: GstSummary | null
 }
 
 export type LiveState = {
@@ -199,6 +227,8 @@ export type QueueItem = InvoiceRow & {
   age_hours: number | null
   reservation_age_hours: number | null
   assigned_to_me: boolean
+  gst_verification_requested: boolean
+  gst_registration_status: string
 }
 
 export type Scenario = {
@@ -328,4 +358,9 @@ export const api = {
   submitSample: (id: string) => post<{ invoice_id: number; internal_ref: string }>(`/api/demo/samples/${id}/submit`),
   reset: () => post<Record<string, unknown>>('/api/admin/reset', { confirm: 'RESET' }),
   me: () => get<{ id: number; name: string; role: string; approval_limit: string | null }>('/api/me'),
+  gstHistory: (vendorId: number) => get<{ summary: GstSummary; history: GstHistoryItem[] }>(`/api/vendors/${vendorId}/gst-verifications`),
+  recordGst: (vendorId: number, body: { result: string; legal_name_seen?: string; note?: string; corrects_id?: number | null }) =>
+    post<{ summary: GstSummary; history: GstHistoryItem[] }>(`/api/vendors/${vendorId}/gst-verifications`, body),
+  requestGst: (invoiceId: number, note: string) =>
+    post<{ review_item_id: number }>(`/api/invoices/${invoiceId}/gst-verification-request`, { note }),
 }

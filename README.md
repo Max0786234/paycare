@@ -19,7 +19,7 @@ PayCare takes a supplier invoice PDF and produces a clear, explained decision: *
 | 9 | Tax & duplicates | CGST+SGST vs IGST by state, GST amounts, totals with round-off, duplicate and near-duplicate detection |
 | 10 | Decision | Policy severities over all findings → outcome, plain-English reasons, recommended action, routing by approval limit |
 
-GSTIN checks are **offline format/checksum checks only**. GST registration is shown as *not verified*, because no authoritative registry is called.
+GSTIN checks are **offline format/checksum checks**. GST *registration* is verified only **manually by Procurement on the official GST portal** (Search Taxpayer). PayCare records who checked what and when, and never calls a registry API. Until a check is recorded, registration is shown as *not verified*.
 
 ## Demo scenarios (Invoices → Demo scenarios)
 | Scenario | What it shows |

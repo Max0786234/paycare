@@ -67,6 +67,7 @@ export default function ReviewQueue() {
                     <td className={cx(td, 'whitespace-nowrap')}>
                       {roleLabel(i.review_item?.assigned_role)}
                       {i.assigned_to_me && <div className="text-xs text-indigo-700">You</div>}
+                      {i.gst_verification_requested && <div className="mt-1"><Pill tone="info">GST check requested</Pill></div>}
                       {i.review_item?.status === 'info_requested' && <div className="text-xs text-slate-500">Info requested</div>}
                     </td>
                     <td className={cx(td, num, 'text-slate-500')}>{hours(i.age_hours)}</td>

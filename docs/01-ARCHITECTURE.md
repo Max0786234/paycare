@@ -189,9 +189,10 @@ The reviewer rejects B → 5 released → availability back to 4. The vendor re-
 | `GST_TYPE_BY_STATE` | Intra-state (supplier state = buyer state) → CGST + SGST; inter-state → IGST | "Tax type consistent with states" |
 | `GST_AMOUNTS` | rate × taxable value; CGST = SGST; within rounding tolerance | "Tax amounts reconcile" |
 
-- **Registration status is a separate field with exactly one value today: `NOT_VERIFIED`**, labelled *"GST registration not verified — no authoritative registry was consulted."*
+- **Registration status is a separate field.** It is `NOT_VERIFIED` unless Procurement has recorded a **manual check on the official GST portal** (Search Taxpayer), in which case it is `MANUAL_ACTIVE`, `MANUAL_CANCELLED`, `MANUAL_SUSPENDED` or `MANUAL_NOT_FOUND`. The `MANUAL_` prefix keeps the provenance visible in the data, and the UI always says "manually checked on the GST portal by &lt;name&gt;, &lt;time&gt;". (Official route only, no third-party APIs.)
+- **Accountability:** only Procurement (owner of the vendor master) records checks; AP and Finance can request one (a Procurement task). Records live in the append-only `gstin_verifications` table; a mistake is corrected by a new record pointing to the old one. The latest check applies for `gst_verification_max_age_days` (policy, default 90). Check `GST_REGISTRATION`: none or expired → note; active with matching legal name → pass; name mismatch, cancelled, suspended or not found → review (an admin can raise it to block).
 - A passing checksum means only that the number is well-formed. It does **not** mean the GSTIN is registered, active, or belongs to this vendor. The UI and the decision explanations say this explicitly.
-- No code path writes a "registration verified" status. One could be added only together with a real integration that stores the source, timestamp and raw response, and **no such integration is in scope**.
+- No code path writes a registration status from an automated source. An API-based route (e-invoice IRP "Get GSTIN details", which needs a business GSTIN, or GSTN via a licensed GSP) would have to store the source, timestamp and raw response, and **is not in scope**.
 - The vendor-master GSTINs are synthetic. In our assumptions, master-data onboarding (PS-2 territory) is out of scope.
 
 ---

@@ -1,9 +1,9 @@
 # PayCare — Database schema (generated)
 
-Generated from the migrated database by `backend/scripts/gen_schema_doc.py` (revision `0002`).
+Generated from the migrated database by `backend/scripts/gen_schema_doc.py` (revision `0003`).
 Do not edit by hand. Design rationale lives in `01-ARCHITECTURE.md`.
 
-**27 tables + view `po_line_position`.**
+**28 tables + view `po_line_position`.**
 
 ## `approvals`
 
@@ -238,6 +238,30 @@ Do not edit by hand. Design rationale lives in `01-ARCHITECTURE.md`.
 - UNIQUE `grn_lines_grn_id_po_line_id_key`: `UNIQUE (grn_id, po_line_id)`
 - INDEX `ix_grn_lines_po_line_id`: `btree (po_line_id)`
 
+## `gstin_verifications`
+
+| column | type | null |
+|---|---|---|
+| id | bigint |  |
+| vendor_id | bigint |  |
+| gstin | varchar(15) |  |
+| result | varchar(12) |  |
+| legal_name_seen | varchar(200) | yes |
+| note | text | yes |
+| source | varchar(20) |  |
+| checked_by_user_id | bigint |  |
+| checked_at | timestamptz |  |
+| corrects_id | bigint | yes |
+
+- CHECK `ck_gstin_verifications_result`: `CHECK (((result)::text = ANY ((ARRAY['ACTIVE'::character varying, 'CANCELLED'::character varying, 'SUSPENDED'::character varying, 'NOT_FOUND'::character varying])::text[])))`
+- CHECK `ck_gstin_verifications_source`: `CHECK (((source)::text = 'GST_PORTAL_MANUAL'::text))`
+- FK `gstin_verifications_checked_by_user_id_fkey`: `FOREIGN KEY (checked_by_user_id) REFERENCES users(id)`
+- FK `gstin_verifications_corrects_id_fkey`: `FOREIGN KEY (corrects_id) REFERENCES gstin_verifications(id)`
+- FK `gstin_verifications_vendor_id_fkey`: `FOREIGN KEY (vendor_id) REFERENCES vendors(id)`
+- INDEX `ix_gstin_verifications_gstin_checked`: `btree (gstin, checked_at)`
+- INDEX `ix_gstin_verifications_vendor_id`: `btree (vendor_id)`
+- TRIGGER `trg_gstin_verifications_append_only` on DELETE/UPDATE
+
 ## `invoice_lines`
 
 | column | type | null |
@@ -292,7 +316,7 @@ Do not edit by hand. Design rationale lives in `01-ARCHITECTURE.md`.
 | created_at | timestamptz |  |
 | updated_at | timestamptz |  |
 
-- CHECK `ck_invoices_gst_reg_status`: `CHECK (((gst_registration_status)::text = 'NOT_VERIFIED'::text))`
+- CHECK `ck_invoices_gst_reg_status`: `CHECK (((gst_registration_status)::text = ANY ((ARRAY['NOT_VERIFIED'::character varying, 'MANUAL_ACTIVE'::character varying, 'MANUAL_CANCELLED'::character varying, 'MANUAL_SUSPENDED'::character varying, 'MANUAL_NOT_FOUND'::character varying])::text[])))`
 - CHECK `ck_invoices_status`: `CHECK (((status)::text = ANY ((ARRAY['RECEIVED'::character varying, 'PROCESSING'::character varying, 'AWAITING_AUTHORISATION'::character varying, 'NEEDS_REVIEW'::character varying, 'BLOCKED'::character varying, 'APPROVED'::character varying, 'REJECTED'::character varying, 'VOIDED'::character varying])::text[])))`
 - FK `invoices_document_id_fkey`: `FOREIGN KEY (document_id) REFERENCES documents(id)`
 - FK `invoices_po_id_fkey`: `FOREIGN KEY (po_id) REFERENCES purchase_orders(id)`

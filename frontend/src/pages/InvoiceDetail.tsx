@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, History, Radio } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { GstPanel, GstStatus } from '../components/Gst'
 import { ActionsBar } from '../components/run/Actions'
 import { DocumentViewer } from '../components/run/DocumentViewer'
 import { DecisionPanel, EvidenceTable, LinesTable } from '../components/run/Panels'
@@ -77,8 +78,13 @@ export default function InvoiceDetail() {
           <KV label="Purchase order">{inv.po_number ?? '—'}</KV>
           <KV label="Vendor code">{inv.vendor_code ?? '—'}</KV>
           <KV label="Received">{dateTime(inv.received_at)}</KV>
-          <KV label="GST registration"><span title={inv.gst_registration_note}>Not verified</span></KV>
+          <KV label="GST registration"><span title={inv.gst_registration_note}><GstStatus s={d.gst} /></span></KV>
         </dl>
+        {d.gst && d.gst.gstin && (
+          <div className="border-t border-slate-100 px-5 py-3">
+            <GstPanel s={d.gst} invoiceId={id} />
+          </div>
+        )}
       </Card>
 
       {busy && (

@@ -40,7 +40,8 @@ def identify(inv: CanonicalInvoice, repo: Repository, policy: Policy) -> tuple[V
     return None, "none", {}
 
 
-_RESULT_TEXT = {"CANCELLED": "cancelled", "SUSPENDED": "suspended", "NOT_FOUND": "not found"}
+_RESULT_TEXT = {"CANCELLED": "is shown as cancelled on", "SUSPENDED": "is shown as suspended on",
+                "NOT_FOUND": "was not found on"}
 
 
 def gst_registration(vendor: VendorRecord, repo: Repository, policy: Policy, today: date) -> tuple[Check, str]:
@@ -65,7 +66,7 @@ def gst_registration(vendor: VendorRecord, repo: Repository, policy: Policy, tod
     status = f"MANUAL_{rec.result}"
     if rec.result != "ACTIVE":
         return (mk(policy, "GST_REGISTRATION", "FAIL",
-                   f"GSTIN {vendor.gstin} was found {_RESULT_TEXT[rec.result]} on the GST portal (manual check by {who}). "
+                   f"GSTIN {vendor.gstin} {_RESULT_TEXT[rec.result]} the GST portal (manual check by {who}). "
                    "Do not pay until the vendor's registration is resolved.", evidence=evidence), status)
     seen = normalize_name(rec.legal_name_seen)
     same = bool(seen) and (seen == vendor.normalized_name or seen in vendor.aliases or
