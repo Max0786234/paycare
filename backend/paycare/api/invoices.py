@@ -55,6 +55,9 @@ def list_invoices(status: str | None = None, q: str | None = None, limit: int = 
 
 
 def _invoice_detail(db: Session, invoice_id: int, user: m.User) -> dict:
+    # Read the job FIRST: the decision is committed before the job is marked succeeded, so a finished
+    # job guarantees the invoice and run read below are final (no "job succeeded / still processing" mix).
+    job = db.scalars(select(m.Job).where(m.Job.invoice_id == invoice_id).order_by(m.Job.id.desc())).first()
     inv = db.get(m.Invoice, invoice_id)
     if inv is None:
         raise HTTPException(404, "Invoice not found")
@@ -77,7 +80,6 @@ def _invoice_detail(db: Session, invoice_id: int, user: m.User) -> dict:
                               .join(m.POLine, m.POLine.id == m.POLineReservation.po_line_id)
                               .join(m.PurchaseOrder, m.PurchaseOrder.id == m.POLine.po_id)
                               .where(m.POLineReservation.invoice_id == invoice_id).order_by(m.POLineReservation.id)).all()
-    job = db.scalars(select(m.Job).where(m.Job.invoice_id == invoice_id).order_by(m.Job.id.desc())).first()
     return {
         "invoice": invoice_row(inv, doc, vendor, latest) | {
             "subtotal": ser(inv.subtotal), "tax_total": ser(inv.tax_total),
@@ -163,12 +165,12 @@ def evidence_crop(evidence_id: int, db: Session = Depends(db_session)) -> Respon
 # --- live updates (SSE) ----------------------------------------------------------------------
 def _live_state(invoice_id: int) -> dict:
     with session_factory()() as db:
+        job = db.scalars(select(m.Job).where(m.Job.invoice_id == invoice_id).order_by(m.Job.id.desc())).first()  # first: see _invoice_detail
         inv = db.get(m.Invoice, invoice_id)
         if inv is None:
             return {"missing": True}
         run = db.scalars(select(m.ProcessingRun).where(m.ProcessingRun.invoice_id == invoice_id)
                          .order_by(m.ProcessingRun.run_no.desc())).first()
-        job = db.scalars(select(m.Job).where(m.Job.invoice_id == invoice_id).order_by(m.Job.id.desc())).first()
         return {"invoice_id": invoice_id, "status": inv.status,
                 "job": None if not job else {"status": job.status, "attempts": job.attempts},
                 "run": run_summary(run) if run else None,
