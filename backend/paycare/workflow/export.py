@@ -71,7 +71,8 @@ def approved_rows(db: Session) -> list[list[str]]:
             vendor.gstin if vendor else inv.vendor_gstin_raw,
             inv.invoice_number, inv.invoice_date,
             po.po_number if po else None,
-            inv.currency, inv.subtotal, inv.tax_total, inv.total, due,
+            # Printed currency, else the matched PO's (master data; CURRENCY_MISMATCH guards conflicts)
+            inv.currency or (po.currency if po else None), inv.subtotal, inv.tax_total, inv.total, due,
             user.name if user else None, user.role if user else None,
             appr.created_at if appr else None, appr.comment if appr else None,
             appr.run_id if appr else None, policy.version if policy else None,

@@ -59,6 +59,7 @@ def test_only_approved_invoices_are_exported_with_who_approved(api):
         assert r["paycare_ref"] == inv.internal_ref
         assert r["total"] == f"{inv.total:.2f}" and r["invoice_number"] == "TW/2026-27/0458"
     assert r["vendor_code"] == "V001" and r["po_number"] == "PO-2026-0101"
+    assert r["currency"] == "INR"  # not printed on H1: taken from the matched PO
     assert r["approved_by"] == "Anita Desai" and r["approved_role"] == "finance_manager"
     assert r["approval_comment"] == "Matches PO and GRN." and r["policy_version"] == "1"
     assert r["payment_due_date"]  # invoice date + vendor payment terms
