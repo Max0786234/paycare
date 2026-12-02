@@ -167,7 +167,9 @@ export default function InvoiceDetail() {
           <div className="xl:sticky xl:top-4">
             <Card title="Document" pad>
               <DocumentViewer invoiceId={id} pages={d.document.pages ?? 1} evidence={run.data?.evidence ?? []}
-                              selected={hover} onSelect={setHover} />
+                              selected={hover} onSelect={setHover}
+                              version={`${d.latest_run_id ?? 0}-${d.invoice.status}-${d.document.pages ?? 0}`}
+                              processing={['RECEIVED', 'PROCESSING'].includes(d.invoice.status)} />
             </Card>
           </div>
         </div>

@@ -1,15 +1,20 @@
 import { ExternalLink } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Evidence } from '../../lib/api'
 import { fieldLabel } from '../../lib/format'
 import { isVerified } from '../status'
 import { cx } from '../ui'
 
 /** Page image with evidence regions overlaid (bbox normalised 0–1000). */
-export function DocumentViewer({ invoiceId, pages, evidence, selected, onSelect }: {
+export function DocumentViewer({ invoiceId, pages, evidence, selected, onSelect, version, processing }: {
   invoiceId: number; pages: number; evidence: Evidence[]; selected: string | null; onSelect: (p: string | null) => void
+  /** Changes when processing moves on (e.g. latest run + status): a page image that failed earlier is fetched again. */
+  version: string
+  processing: boolean
 }) {
   const [failed, setFailed] = useState<Record<number, boolean>>({})
+  // The image does not exist until document analysis has run; retry once processing has moved on.
+  useEffect(() => setFailed({}), [version])
   const boxes = evidence.filter((e) => e.bbox && e.page_no)
   return (
     <div className="space-y-3">
@@ -23,9 +28,11 @@ export function DocumentViewer({ invoiceId, pages, evidence, selected, onSelect 
       {Array.from({ length: Math.max(pages, 1) }, (_, i) => i + 1).map((p) => (
         <div key={p} className="relative overflow-hidden rounded-lg border border-slate-200 bg-slate-100">
           {failed[p] ? (
-            <div className="p-8 text-center text-sm text-slate-500">Page image not available yet.</div>
+            <div className="p-8 text-center text-sm text-slate-500">
+              {processing ? 'The page image appears once document analysis has run.' : 'No page image for this document (it was not analysed). Use “Original PDF”.'}
+            </div>
           ) : (
-            <img src={`/api/invoices/${invoiceId}/pages/${p}`} alt={`Invoice page ${p}`} className="block w-full"
+            <img src={`/api/invoices/${invoiceId}/pages/${p}?v=${encodeURIComponent(version)}`} alt={`Invoice page ${p}`} className="block w-full"
                  onError={() => setFailed((f) => ({ ...f, [p]: true }))} />
           )}
           {!failed[p] && boxes.filter((e) => e.page_no === p).map((e) => {
