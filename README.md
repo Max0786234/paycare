@@ -155,6 +155,9 @@ The tests cover:
 
 ## Documentation
 
+- [Architecture](docs/01-ARCHITECTURE.md): restart-safe jobs, evidence levels, reservation ledger, GST handling, immutability
+- [Database schema](docs/02-SCHEMA.md): generated reference for all tables
+- [Azure deployment](docs/03-DEPLOY-AZURE.md)
 
 ## Scope and limitations
 
