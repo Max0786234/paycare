@@ -18,7 +18,7 @@ export default function AuditLog() {
         <div className="flex flex-wrap gap-2 px-5 py-3">
           <select value={entity} onChange={(e) => setEntity(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
             <option value="">All entities</option>
-            {['invoice', 'policy', 'job', 'environment'].map((e) => <option key={e} value={e}>{humanize(e)}</option>)}
+            {['invoice', 'policy', 'job', 'environment', 'vendor', 'export'].map((e) => <option key={e} value={e}>{humanize(e)}</option>)}
           </select>
           <Input placeholder="Action (e.g. approved)" value={action} onChange={(e) => setAction(e.target.value)} className="max-w-xs" />
           {q.data && <span className="self-center text-xs text-slate-500">{q.data.total} entries</span>}

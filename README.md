@@ -85,6 +85,6 @@ These are synthetic documents; real-world accuracy will differ.
 
 ## Assumptions & limitations
 - Single buyer entity (ABC Technologies, Karnataka) and INR. One PO per invoice. All companies and GSTINs are fictional.
-- Upload is the intake channel. Email intake, ERP export and GST IRP verification are out of scope.
+- Upload is the intake channel. Email intake, a live ERP connection and automated GST IRP verification are out of scope; approved invoices can be exported as CSV for ERP import.
 - The demo role switcher replaces authentication. Roles and approval limits are still enforced server-side.
 - Payment, TDS and ledger posting are out of scope. "Approved" means authorised for payment by a human.

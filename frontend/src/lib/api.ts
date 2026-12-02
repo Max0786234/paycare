@@ -260,7 +260,6 @@ export type PolicyConfig = {
   duplicate: { fuzzy_window_days: number; amount_match_pct: string }
   vendor_fuzzy_threshold: number
   approval_limits: Record<string, string | null>
-  auto_authorise_below: string | null
   severity_overrides: Record<string, string>
 }
 
@@ -310,6 +309,26 @@ async function request<T>(method: string, path: string, body?: unknown, isForm =
     throw new ApiError(res.status, detail)
   }
   return res.json() as Promise<T>
+}
+
+/** Downloads the approved-invoices CSV (needs the role header, so it cannot be a plain link). */
+export async function downloadApprovedCsv(): Promise<number> {
+  const res = await fetch('/api/exports/approved-invoices.csv', { headers: { 'X-Demo-Role': currentRole() } })
+  if (!res.ok) {
+    let detail = `${res.status} ${res.statusText}`
+    try { detail = (await res.json()).detail ?? detail } catch { /* non-JSON error */ }
+    throw new ApiError(res.status, detail)
+  }
+  const name = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? 'paycare-approved.csv'
+  const url = URL.createObjectURL(await res.blob())
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  URL.revokeObjectURL(url)
+  return Number(res.headers.get('X-Row-Count') ?? 0)
 }
 
 const get = <T,>(p: string) => request<T>('GET', p)

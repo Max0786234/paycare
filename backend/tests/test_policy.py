@@ -7,9 +7,20 @@ from paycare.policy import CHECK_CATALOG, DEFAULT_POLICY, Policy
 
 
 def test_default_policy_is_valid_and_humans_authorise():
-    assert DEFAULT_POLICY.auto_authorise_below is None
+    assert "auto_authorise_below" not in DEFAULT_POLICY.model_dump()
     assert DEFAULT_POLICY.price_tolerance.pct == Decimal("1.0")
     assert DEFAULT_POLICY.approval_limits.admin is None  # segregation of duties
+
+
+def test_legacy_stored_versions_with_null_auto_authorise_still_load():
+    # Versions stored before 3 Dec 2026 carry the key; they are immutable, so loading must tolerate it.
+    stored = {**DEFAULT_POLICY.model_dump(mode="json"), "auto_authorise_below": None}
+    assert Policy.model_validate(stored) == DEFAULT_POLICY
+
+
+def test_automatic_authorisation_cannot_be_switched_on():
+    with pytest.raises(ValidationError, match="a person always authorises"):
+        Policy.model_validate({"auto_authorise_below": "5000"})
 
 
 def test_default_policy_roundtrips_through_json():

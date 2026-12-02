@@ -4,7 +4,8 @@ import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { InvoiceStatusBadge, OutcomeBadge, Pill } from '../components/status'
 import { Button, Card, cx, Empty, ErrorNote, Input, num, PageHeader, Spinner, Table, Tabs, td, th } from '../components/ui'
-import { api, type ScenarioManifest } from '../lib/api'
+import { api, downloadApprovedCsv, type ScenarioManifest } from '../lib/api'
+import { useRole } from '../role'
 import { ago, dateShort, humanize, inr, roleLabel } from '../lib/format'
 
 const FILTERS = {
@@ -25,7 +26,8 @@ export default function Invoices() {
   })
   return (
     <>
-      <PageHeader title="Invoices" subtitle="Every invoice received, its lifecycle status and the system’s decision." />
+      <PageHeader title="Invoices" subtitle="Every invoice received, its lifecycle status and the system’s decision."
+                  actions={<ExportButton />} />
       <div className="mb-5 grid gap-5 lg:grid-cols-2">
         <UploadCard />
         <ScenariosCard />
@@ -87,6 +89,27 @@ export default function Invoices() {
           )}
       </Card>
     </>
+  )
+}
+
+function ExportButton() {
+  const { role } = useRole()
+  const qc = useQueryClient()
+  const [msg, setMsg] = useState<string | null>(null)
+  const exp = useMutation({
+    mutationFn: downloadApprovedCsv,
+    onSuccess: (n) => { setMsg(n === 1 ? '1 approved invoice exported' : `${n} approved invoices exported`); qc.invalidateQueries({ queryKey: ['audit'] }) },
+  })
+  if (!['ap_executive', 'finance_manager'].includes(role)) return null
+  return (
+    <div className="flex flex-col items-end gap-1">
+      <Button icon={<Download className="h-4 w-4" />} loading={exp.isPending} onClick={() => { setMsg(null); exp.mutate() }}
+              title="CSV of all approved invoices for import into an ERP or accounting system. Read-only; every export is audited.">
+        Export approved (CSV)
+      </Button>
+      {msg && <span className="text-xs text-slate-500">{msg}</span>}
+      <ErrorNote error={exp.error} />
+    </div>
   )
 }
 

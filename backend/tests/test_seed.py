@@ -46,7 +46,8 @@ def test_all_seeded_gstins_are_well_formed_and_match_state(db):
 def test_baseline_policy_and_users(db):
     reset_and_seed(db)
     p = db.scalars(select(m.PolicyVersion).where(m.PolicyVersion.is_active)).one()
-    assert p.version == 1 and Policy.model_validate(p.config).auto_authorise_below is None
+    assert p.version == 1 and "auto_authorise_below" not in p.config
+    Policy.model_validate(p.config)
     roles = {u.role for u in db.scalars(select(m.User))}
     assert roles == {"ap_executive", "procurement", "finance_manager", "admin"}
 

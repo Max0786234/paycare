@@ -19,6 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 Severity = Literal["info", "review", "block"]
 _RANK = {"info": 0, "review": 1, "block": 2}
+_LEGACY_AUTO_AUTHORISE = "auto_authorise_below"
 
 
 class CheckDef(BaseModel):
@@ -126,8 +127,19 @@ class Policy(BaseModel):
     # A manual GST-portal verification older than this is treated as "not verified" (re-check needed)
     gst_verification_max_age_days: int = Field(default=90, ge=1, le=3650)
     approval_limits: ApprovalLimits = ApprovalLimits()
-    auto_authorise_below: Decimal | None = None  # OFF by default: humans authorise
     severity_overrides: dict[str, Severity] = Field(default_factory=dict)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _drop_legacy_keys(cls, data: object) -> object:
+        # Versions stored before 3 Dec 2026 contain "auto_authorise_below": null. Policy versions are
+        # immutable (DB trigger), so the key is ignored on load instead of rewriting history. A
+        # non-null value is refused: a person always authorises payment.
+        if isinstance(data, dict) and _LEGACY_AUTO_AUTHORISE in data:
+            if data[_LEGACY_AUTO_AUTHORISE] is not None:
+                raise ValueError("Automatic authorisation is not supported: a person always authorises payment")
+            data = {k: v for k, v in data.items() if k != _LEGACY_AUTO_AUTHORISE}
+        return data
 
     @model_validator(mode="after")
     def _validate_overrides(self) -> Policy:
@@ -139,8 +151,6 @@ class Policy(BaseModel):
                 raise ValueError(
                     f"Severity for {code} cannot be '{sev}'; minimum allowed is '{check.floor}'"
                 )
-        if self.auto_authorise_below is not None and self.auto_authorise_below < 0:
-            raise ValueError("auto_authorise_below must be non-negative")
         return self
 
     def severity(self, code: str) -> Severity:
