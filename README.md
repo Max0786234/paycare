@@ -1,90 +1,164 @@
-# PayCare — AI-assisted invoice processing (PDF → reasoned decision)
+# PayCare
 
-PayCare takes a supplier invoice PDF and produces a clear, explained decision: **Ready for authorisation**, **Review required** or **Blocked**. Every step in between is visible as it runs.
+**Automated accounts-payable checks for supplier invoices: PDF in, explained decision out.**
+
+PayCare reads a supplier invoice, checks it against the purchase order, the goods actually received, GST rules and earlier invoices, and returns one of three decisions with plain-English reasons: **Ready for authorisation**, **Review required** or **Blocked**. Every step is visible while it runs. A person always gives the final approval.
+
+**Live demo:** https://paycare.icymushroom-5b78a71a.uaenorth.azurecontainerapps.io
+(the app scales to zero when idle, so the first visit can take 20–40 s to start)
+
+![PayCare workflow: an invoice is submitted, processed live through 10 stages, approved by a Finance Manager, and a re-sent copy is blocked as a duplicate](docs/media/paycare-workflow.gif)
+
+---
+
+## The problem
+
+A company receives hundreds of supplier invoices a month. Before paying one, an accounts-payable clerk has to check that:
+- the company actually ordered those goods, at that price (purchase order);
+- the goods actually arrived (goods receipt note, GRN);
+- the GST is the right type and amount;
+- the same invoice has not already been paid.
+
+Done by hand, this is slow, and it fails in expensive ways: duplicate payments, paying for goods that never arrived, paying above the agreed price. Real invoices make it harder still. Every vendor uses a different layout, some invoices are poor scans, PO numbers are sometimes only implied, and critical fields can be missing.
+
+## How PayCare handles it
 
 > **AI extracts and interprets. Deterministic rules validate and decide. People handle exceptions and authorise payment.**
 
+The language model only **transcribes** what is printed on the invoice. All parsing, arithmetic, matching and decisions are ordinary, tested Python code: the same input always gives the same answer, with the reason attached.
 
-## What happens to an invoice
-| # | Stage | What it does |
+| # | Stage | What happens |
 |---|---|---|
-| 1 | Intake | Stores the PDF, hashes it, blocks exact re-submissions before any AI is spent |
-| 2 | Document analysis | Text-layer PDF vs scanned image; renders pages |
-| 3 | Extraction | An LLM (Groq: `gpt-oss-120b` for text PDFs, `qwen3.8-27b` for scans) **transcribes values verbatim**; PayCare parses amounts and dates deterministically |
-| 4 | Evidence verification | Each critical value must be found in the PDF text layer, or confirmed by an **independent OCR read** of the scan, or by a human. Arithmetic that adds up is *not* treated as proof. |
-| 5 | Vendor identification | GSTIN → name/alias → fuzzy (flagged) |
-| 6 | PO discovery | Explicit reference, or **inferred** from the vendor's open POs (always needs confirmation) |
-| 7 | Line matching | Invoice lines ↔ PO lines; price tolerance (stricter of % and INR cap), unit of measure |
-| 8 | Receipt check | Billed ≤ received − already invoiced − **held by other invoices under review** (reservation ledger) |
-| 9 | Tax & duplicates | CGST+SGST vs IGST by state, GST amounts, totals with round-off, duplicate and near-duplicate detection |
-| 10 | Decision | Policy severities over all findings → outcome, plain-English reasons, recommended action, routing by approval limit |
+| 1 | Intake | Store and fingerprint the PDF; block exact re-submissions before any AI is used |
+| 2 | Document analysis | Detect a text-based PDF vs a scanned image; render the pages |
+| 3 | Extraction | An LLM transcribes the values verbatim; amounts and dates are parsed by code |
+| 4 | Evidence | Each critical value must be **found on the page**: in the PDF text, by an independent OCR read of a scan, or confirmed by a person. Totals that add up are *not* treated as proof. |
+| 5 | Vendor | Match by GSTIN, then name or alias, then fuzzy match (flagged) |
+| 6 | Purchase order | Use the referenced PO, or infer it from the vendor's open POs (a person must confirm) |
+| 7 | Line matching | Pair invoice lines with PO lines; check price within tolerance; check the unit of measure (convert only with recorded master data) |
+| 8 | Receipt check | Billed quantity ≤ received − already invoiced − held by other invoices under review |
+| 9 | Tax and duplicates | CGST+SGST vs IGST by state, GST amounts, totals, duplicate and near-duplicate detection |
+| 10 | Decision | Apply policy severities to every finding; return the outcome, reasons, recommended action and who must approve it (by amount) |
 
-GSTIN checks are **offline format/checksum checks**. GST *registration* is verified only **manually by Procurement on the official GST portal** (Search Taxpayer). PayCare records who checked what and when, and never calls a registry API. Until a check is recorded, registration is shown as *not verified*.
+People then work the exceptions. Each role has its own powers, enforced by the server:
+- the **AP Executive** confirms or corrects values and rejects invoices;
+- **Procurement** resolves PO, vendor and goods-receipt issues;
+- the **Finance Manager** approves invoices above the AP limit;
+- the **Administrator** changes policy and has no approval authority.
 
-## Demo scenarios (Invoices → Demo scenarios)
-| Scenario | What it shows |
+Every correction starts a new run. Earlier runs are never overwritten.
+
+## Results (measured, synthetic data)
+
+All figures come from scripts and tests in this repository, run on 21 synthetic invoices: 4 vendor layouts, 5 of them scanned images.
+
+| What | Result |
 |---|---|
-| Happy path | Clean invoice → ready for authorisation → Finance Manager approves (AP Executive's limit is enforced by the server) |
-| 1. Split invoices | 6 + 4 laptops received; second invoice bills 5 → review (1 unit over-billed across invoices); rejection releases the held quantity; corrected re-bill passes |
-| 2. Poor scans | No PO number → PO inferred and must be confirmed; another scan has no readable total → critical field missing |
-| 3. Near-duplicate | Same invoice re-sent as a scan with the number reformatted (`INV/2026/42` vs `INV-2026-0042`) → blocked; same amount two days later → suspected duplicate |
-| 4. Tolerance & GST | 3% over PO price → review; admin raises tolerance (policy v2) → reprocess creates **run 2** (run 1 kept) → passes; intra-state vendor charging IGST → review |
-| Coverage | Blocked/unknown vendor, arithmetic error, services two-way match, tax-inclusive prices, closed PO, missing GRN, GSTIN typo, extra charge line, clean scan |
+| Field extraction, text PDFs | **223 / 223** fields correct (100%) |
+| Field extraction, scanned PDFs | **71 / 73** fields correct (97.3%) |
+| Decisions on the 15 stand-alone invoices | **14 / 15** match the expected outcome; the 15th is a scan where the model misread one GSTIN character. OCR did not confirm it, so the invoice went to **review instead of approval**, which is the intended safe behaviour. |
+| Independent OCR cross-check on scans | 34 / 39 critical fields confirmed (87%); the unconfirmed ones go to a person |
+| Automated tests | **310 passing** (full suite with OCR, in Docker) |
+| Time per invoice on the live deployment | about 20–40 s from upload to decision (mostly the LLM call) |
 
-Expected outcomes for all 21 sample PDFs are in `data/ground_truth/*.json`.
+Source: `data/eval/20261201-090809.json` (Groq: `openai/gpt-oss-120b` for text PDFs, `qwen/qwen3.8-27b` for scans). These are synthetic documents; accuracy on real invoices will differ.
 
-## Run locally (Windows / PowerShell)
-Prerequisites: Docker Desktop, Python 3.12, Node 20+.
+## Edge cases it handles
+
+| Scenario | What PayCare does |
+|---|---|
+| **Split invoices over-bill together** | 10 laptops received as 6 + 4. Invoice 1 bills 6 and is approved. Invoice 2 bills 5, but only 4 received units remain → *review: 1 unit over-billed across invoices*. No single invoice looks wrong on its own. |
+| **Poor scan, no PO number** | The PO is inferred from the vendor's open POs and line items → a person must confirm it. A scan with an unreadable total → *critical field missing*; the total is never guessed. |
+| **Near-duplicate resubmission** | The same invoice is re-sent as a scan from another template with the number reformatted (`INV/2026/42`) → *blocked as a duplicate* of the original. |
+| **Price over tolerance + policy change** | 3% above the PO price → review. An admin raises the tolerance (policy version 2) and reprocesses: **run 2** passes, and run 1 stays on record. |
+| **Wrong GST type** | An intra-state vendor charges IGST instead of CGST+SGST → review. |
+| More | Blocked or unknown vendor, arithmetic error, services without a goods receipt, tax-inclusive prices, closed PO, missing goods receipt, GSTIN typo (checksum), unmatched line, unit conversion (boxes vs reams), clean scan approved via OCR cross-check |
+
+Expected outcomes for every sample are in `data/ground_truth/*.json`.
+
+## Features
+
+- **Live run view:** stages stream in as they run; each value has its evidence level and is highlighted on the page image.
+- **Dashboard:** throughput, touchless rate, exceptions by reason and by vendor, priority actions.
+- **Review queue:** exceptions routed to the right role, with comment threads.
+- **Versioned policy editor:** tolerances, approval limits and check severities, with minimum severities so safety checks cannot be switched off.
+- **Restart-safe processing:** jobs use leases and heartbeats; an interrupted run is retried as a new run.
+- **Concurrency-safe:** two invoices against the same PO at once cannot both take the same received goods.
+- **Immutable history:** the database itself refuses edits or deletes of runs, findings, decisions and the audit log.
+- **GST registration:** Procurement checks the official GST portal and records the result, with who checked it and when. No third-party APIs.
+- **CSV export:** approved invoices, for import into an ERP or accounting system (audited).
+
+## Architecture
+
+```mermaid
+flowchart LR
+  U[Browser: React SPA] -- REST + live events --> A[FastAPI]
+  A -- enqueue --> J[(Postgres: jobs, runs, evidence, ledger, audit)]
+  W[Background worker] -- claim with lease --> J
+  W --> X[LLM transcription]
+  W --> O[Tesseract OCR cross-check]
+  W --> R[Rules engine: stages 4-10]
+  R --> J
+```
+
+A single container serves the API, the background worker and the UI. Postgres holds everything, including the PDFs and page images, so a redeploy loses nothing.
+
+| Layer | Technology |
+|---|---|
+| Backend | Python 3.12, FastAPI, SQLAlchemy 2, Pydantic 2, Alembic, PostgreSQL 16 |
+| Document AI | Groq-hosted LLMs (OpenAI-compatible API), PyMuPDF, Tesseract OCR, RapidFuzz |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS, TanStack Query |
+| Hosting | Azure Container Apps (scale to zero) + Neon Postgres |
+| Testing | pytest (unit, database, HTTP, concurrency), Playwright smoke test |
+
+## Run locally
+
+Prerequisites: Docker Desktop, Python 3.12, Node 20+, and a free [Groq](https://console.groq.com) API key.
+
 ```powershell
-copy .env.example .env          # set LLM_API_KEY (Groq); model names are pre-filled
+copy .env.example .env          # add your LLM_API_KEY; model names are pre-filled
 docker compose up -d db         # Postgres 16 on localhost:5433
 
 cd backend
 py -3.12 -m venv .venv
 .venv\Scripts\python -m pip install -e ".[dev]"
-.venv\Scripts\alembic upgrade head
-.venv\Scripts\python -m paycare.seed --reset        # deterministic demo baseline
+.venv\Scripts\python -m alembic upgrade head
+.venv\Scripts\python -m paycare.seed --reset        # demo vendors, POs and goods receipts
 .venv\Scripts\python -m uvicorn paycare.main:app --port 8000
 
 cd ..\frontend
 npm install
-npm run build                   # served by FastAPI at http://localhost:8000
-# or: npm run dev  → http://localhost:5173 (proxies /api)
+npm run build                   # then open http://localhost:8000
 ```
-Without `LLM_API_KEY`, runs stop visibly at the extraction stage and go to human review; nothing is faked. The independent OCR check needs Tesseract, which is included in the Docker image. On a host without it, scanned fields go to review.
 
-Full image (API + worker + UI + Tesseract): `docker build -t paycare .`. Azure deployment: [docs/03-DEPLOY-AZURE.md](docs/03-DEPLOY-AZURE.md).
+Then go to **Invoices → Demo scenarios** and submit a sample, or upload any PDF. Without an API key, runs stop visibly at extraction and go to human review; nothing is faked.
+
+Full image (API + worker + UI + Tesseract): `docker build -t paycare .`
 
 ## Tests
+
 ```powershell
-cd backend; .venv\Scripts\python -m pytest            # 260 tests (OCR tests skip without Tesseract)
-# with OCR, inside the image:
+cd backend; .venv\Scripts\python -m pytest     # OCR tests skip without Tesseract
+# full suite including OCR, inside the image:
 docker build --target base -t paycare-base .
 docker run --rm -v ${PWD}:/app -w /app/backend -e TEST_DATABASE_URL=postgresql+psycopg://paycare:paycare@host.docker.internal:5433/paycare_test paycare-base python -m pytest tests/
 ```
+
 The tests cover:
-- every manifest scenario executed through the HTTP API
-- the rules engine against ground truth
-- database-enforced immutability of history
-- the reservation lifecycle
-- restart-safe jobs (lease expiry → interrupted run → retry as a new run)
-- server-side approval authority
-- evidence location on every sample PDF.
-
-**Measured live on the 21 synthetic invoices** (Groq: `openai/gpt-oss-120b` for text PDFs, `qwen/qwen3.8-27b` for scans, run 2026-12-01, `data/eval/20261201-090809.json`):
-- Field-level extraction: text PDFs **223/223 (100%)**, scans **71/73 (97.3%)**.
-- Decisions on the 15 standalone invoices: 14/15 match the expected outcome. The 15th (X10) is a clean scan where the model misread a GSTIN character; the independent OCR check did not confirm it, so the invoice went to review instead of approval. This is the intended safe behaviour.
-- Latency per invoice: about 3–4 s for text PDFs, 10–30 s for scans. On Groq's free tier, rate-limit waits can stretch a scan to about 100 s.
-
-These are synthetic documents; real-world accuracy will differ.
+- every demo scenario end to end over HTTP;
+- the rules engine against ground truth;
+- tolerance boundaries;
+- the reservation ledger, including two invoices racing for the same PO;
+- crash recovery;
+- server-side approval limits;
+- database-enforced immutability.
 
 ## Documentation
-- [docs/01-ARCHITECTURE.md](docs/01-ARCHITECTURE.md): architecture, restart-safe jobs, evidence levels, reservations, GST labelling, immutability
-- [docs/02-SCHEMA.md](docs/02-SCHEMA.md): generated database reference
-- [docs/03-DEPLOY-AZURE.md](docs/03-DEPLOY-AZURE.md): deployment
 
-## Assumptions & limitations
-- Single buyer entity (ABC Technologies, Karnataka) and INR. One PO per invoice. All companies and GSTINs are fictional.
-- Upload is the intake channel. Email intake, a live ERP connection and automated GST IRP verification are out of scope; approved invoices can be exported as CSV for ERP import.
-- The demo role switcher replaces authentication. Roles and approval limits are still enforced server-side.
-- Payment, TDS and ledger posting are out of scope. "Approved" means authorised for payment by a human.
+
+## Scope and limitations
+
+- Single buyer company, INR only, one PO per invoice. All companies and GSTINs are fictional.
+- A role switcher stands in for login; roles and approval limits are still enforced on the server.
+- Not built: email intake, a live ERP connection (CSV export instead), automated GST registry lookup (needs a business GSTIN or a licensed GST provider), multi-PO invoices, credit-note processing, payments and TDS.
+
