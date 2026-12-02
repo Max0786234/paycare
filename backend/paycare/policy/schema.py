@@ -68,7 +68,6 @@ CHECK_CATALOG: dict[str, CheckDef] = {
         _c("CURRENCY_MISMATCH", "po", "block", "review", "Invoice currency differs from PO currency"),
         # lines
         _c("LINE_UNMATCHED", "lines", "review", "review", "Invoice line has no matching PO line"),
-        _c("LINE_MATCH_AI_SUGGESTED", "lines", "review", "review", "Line mapping proposed by AI; confirm"),
         _c("LINE_MATCH_AMBIGUOUS", "lines", "review", "review",
            "Several PO lines match an invoice line almost equally well; confirm the mapping"),
         _c("PRICE_WITHIN_TOLERANCE", "lines", "info", "info", "Unit price differs but within tolerance"),

@@ -182,9 +182,13 @@ async def invoice_events(invoice_id: int) -> StreamingResponse:
             if payload != last:
                 yield f"event: state\ndata: {payload}\n\n"
                 last = payload
-            busy = state.get("status") in ("RECEIVED", "PROCESSING") or (state.get("job") or {}).get("status") in ("queued", "running")
+            job_status = (state.get("job") or {}).get("status")
+            busy = state.get("status") in ("RECEIVED", "PROCESSING") or job_status in ("queued", "running")
             settled_ticks = 0 if busy else settled_ticks + 1
-            if state.get("missing") or settled_ticks >= 3:
+            # A terminal job means the run and its results are committed: end immediately. (Each poll
+            # costs ~1 s against the hosted DB, so waiting for 3 quiet polls delayed "end" by ~3.5 s.)
+            job_done = job_status in ("succeeded", "failed", "dead")
+            if state.get("missing") or (not busy and (job_done or settled_ticks >= 3)):
                 yield "event: end\ndata: {}\n\n"
                 return
             await asyncio.sleep(0.4)

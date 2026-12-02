@@ -76,7 +76,6 @@ const CODE_LABELS: Record<string, string> = {
   CURRENCY_MISMATCH: 'Currency mismatch',
   LINE_UNMATCHED: 'Line not on PO',
   LINE_MATCH_AMBIGUOUS: 'Ambiguous line match',
-  LINE_MATCH_AI_SUGGESTED: 'AI-suggested line match',
   PRICE_WITHIN_TOLERANCE: 'Price within tolerance',
   PRICE_OVER_TOLERANCE: 'Price over tolerance',
   QTY_EXCEEDS_ORDERED: 'Qty exceeds ordered',
