@@ -6,7 +6,7 @@ import sys
 from paycare.db.session import get_engine
 from sqlalchemy.orm import Session
 
-from paycare.seed.loader import reset_and_seed
+from paycare.seed.loader import reset_with_retry
 
 
 def main() -> int:
@@ -24,8 +24,8 @@ def main() -> int:
                 return 0
     elif not args.reset:
         parser.error("refusing to run without --reset (this truncates all data)")
-    with Session(get_engine()) as db, db.begin():
-        summary = reset_and_seed(db, actor_label="cli:seed")
+    with Session(get_engine()) as db:
+        summary = reset_with_retry(db, actor_label="cli:seed")
     print("Seeded:", summary)
     return 0
 

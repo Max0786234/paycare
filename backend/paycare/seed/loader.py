@@ -8,8 +8,11 @@ baseline, and records the reset in `environment_resets`, which is never truncate
 from __future__ import annotations
 
 import random
+import time
 
+from psycopg import errors as pg_errors
 from sqlalchemy import text
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from paycare.db import models as m
@@ -37,6 +40,37 @@ def vendor_address(spec: data.VendorSpec) -> str:
            "32": "6820", "06": "1220", "24": "3800", "19": "7000"}.get(spec.state_code, "5600")
     return (f"No. {rng.randint(3, 220)}, {rng.choice(_STREETS)}, {spec.city}, "
             f"{STATE_CODES[spec.state_code]} {pin}{rng.randint(10, 99)}")
+
+
+class ResetBusy(Exception):
+    """The reset kept colliding with concurrent activity; the caller should try again shortly."""
+
+
+def _is_lock_conflict(exc: OperationalError) -> bool:
+    return isinstance(getattr(exc, "orig", None), (pg_errors.DeadlockDetected, pg_errors.LockNotAvailable))
+
+
+def reset_with_retry(db: Session, actor_label: str = "system:seed", note: str | None = None,
+                     attempts: int = 4, sleep=time.sleep) -> dict:
+    """Reset + commit, retrying if the multi-table TRUNCATE deadlocks with the worker's reads.
+
+    Postgres aborts the deadlock victim cleanly, so retrying the whole transaction is safe. Seen on
+    Azure (2026-12-03): TRUNCATE waited for a table the worker was reading while the worker waited
+    for a table already locked by the TRUNCATE.
+    """
+    for attempt in range(1, attempts + 1):
+        try:
+            summary = reset_and_seed(db, actor_label=actor_label, note=note)
+            db.commit()
+            return summary
+        except OperationalError as exc:
+            db.rollback()
+            if not _is_lock_conflict(exc):
+                raise
+            if attempt == attempts:
+                raise ResetBusy(f"Reset collided with background activity {attempts} times") from exc
+            sleep(0.5 * attempt)
+    raise AssertionError("unreachable")
 
 
 def reset_and_seed(db: Session, actor_label: str = "system:seed", note: str | None = None) -> dict:

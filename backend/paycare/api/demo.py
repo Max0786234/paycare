@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from paycare.api.deps import current_user, db_session
 from paycare.config import REPO_ROOT
 from paycare.db import models as m
-from paycare.seed.loader import reset_and_seed
+from paycare.seed.loader import ResetBusy, reset_with_retry
 from paycare.workflow import intake
 
 router = APIRouter(prefix="/api", tags=["demo"])
@@ -66,6 +66,8 @@ def reset(body: ResetBody, db: Session = Depends(db_session), user: m.User = Dep
         raise HTTPException(403, "Only a System Administrator can reset the demo environment.")
     if body.confirm != "RESET":
         raise HTTPException(400, "Type RESET to confirm.")
-    summary = reset_and_seed(db, actor_label=f"user:{user.name}", note="Reset from Settings")
-    db.commit()
-    return summary
+    label = f"user:{user.name}"  # read before the reset truncates the users table
+    try:
+        return reset_with_retry(db, actor_label=label, note="Reset from Settings")
+    except ResetBusy as exc:
+        raise HTTPException(503, "The system is busy processing; please try the reset again in a few seconds.") from exc
