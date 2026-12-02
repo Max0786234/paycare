@@ -27,7 +27,7 @@ _TRUNCATE_TABLES = [
     "field_corrections", "check_results", "line_matches", "field_evidence", "extractions",
     "invoice_lines", "processing_steps", "jobs", "processing_runs", "invoices", "document_pages",
     "documents", "policy_versions", "grn_lines", "goods_receipts", "po_lines", "purchase_orders",
-    "vendor_aliases", "vendors", "users", "company",
+    "gstin_verifications", "vendor_aliases", "vendors", "users", "company",
 ]
 
 _STREETS = ["MG Road", "Industrial Area Phase II", "Ring Road", "Station Road", "Commercial Street",

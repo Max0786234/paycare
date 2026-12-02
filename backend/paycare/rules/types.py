@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Literal
 
@@ -70,6 +70,17 @@ class PriorInvoice:
     invoice_date: date | None
     total: Decimal | None
     status: str
+
+
+@dataclass(frozen=True)
+class GstinVerificationRecord:
+    """Latest manual GST-portal check for a GSTIN (recorded by Procurement)."""
+
+    gstin: str
+    result: str  # ACTIVE | CANCELLED | SUSPENDED | NOT_FOUND
+    legal_name_seen: str | None
+    checked_by: str
+    checked_at: datetime
 
 
 @dataclass(frozen=True)

@@ -17,7 +17,7 @@ def evaluate(inv: CanonicalInvoice, verification: dict[str, str], repo: Reposito
              invoice_id: int | None = None, today: date | None = None) -> EngineResult:
     today = today or date.today()
     s_evidence = evidence.run(inv, verification, policy, today)
-    s_vendor, v = vendor.run(inv, repo, policy)
+    s_vendor, v = vendor.run(inv, repo, policy, today)
     s_po, p, how = po.run(inv, repo, policy, v)
     s_lines, matches = lines.run_lines(inv, p, repo, policy, invoice_id)
     s_receipt = lines.run_receipt(inv, p, matches, repo, policy, invoice_id)

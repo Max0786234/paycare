@@ -97,7 +97,11 @@ REVIEW_STATUSES = ("open", "info_requested", "resolved", "waived", "superseded")
 PRIORITIES = ("low", "medium", "high", "critical")
 APPROVAL_ACTIONS = ("approve", "reject", "escalate", "request_info")
 JOB_STATUSES = ("queued", "running", "succeeded", "failed", "dead")
-GST_REGISTRATION_STATUSES = ("NOT_VERIFIED",)  # no authoritative integration exists
+# No API verifies GST registration. The MANUAL_* values record what a Procurement user saw on the
+# official GST portal (Search Taxpayer); the prefix keeps that provenance visible in the data.
+GST_REGISTRATION_STATUSES = ("NOT_VERIFIED", "MANUAL_ACTIVE", "MANUAL_CANCELLED", "MANUAL_SUSPENDED",
+                             "MANUAL_NOT_FOUND")
+GSTIN_PORTAL_RESULTS = ("ACTIVE", "CANCELLED", "SUSPENDED", "NOT_FOUND")
 
 
 # ---------------------------------------------------------------------------
@@ -295,7 +299,8 @@ class Invoice(Base):
     subtotal: Mapped[Decimal | None] = mapped_column(Money)
     tax_total: Mapped[Decimal | None] = mapped_column(Money)
     total: Mapped[Decimal | None] = mapped_column(Money)
-    # Offline checks can never set this to anything but NOT_VERIFIED (see docs §6).
+    # Set from the latest *manual* GST-portal verification of the vendor (MANUAL_*), else NOT_VERIFIED.
+    # Offline GSTIN checks never change it (see docs §6).
     gst_registration_status: Mapped[str] = mapped_column(
         String(20), default="NOT_VERIFIED", server_default="NOT_VERIFIED"
     )
@@ -634,6 +639,32 @@ class AuditLog(Base):
     before: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     after: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     run_id: Mapped[int | None] = mapped_column(BigInteger)
+
+
+class GstinVerification(Base):
+    """A manual check of a vendor's GSTIN on the official GST portal, recorded by Procurement.
+
+    Append-only: a mistaken entry is corrected by a NEW record (``corrects_id`` points to the old
+    one); the latest record per GSTIN applies. No API is involved (docs §6).
+    """
+
+    __tablename__ = "gstin_verifications"
+    __table_args__ = (
+        enum_check("result", GSTIN_PORTAL_RESULTS, "ck_gstin_verifications_result"),
+        CheckConstraint("source = 'GST_PORTAL_MANUAL'", name="ck_gstin_verifications_source"),
+        Index("ix_gstin_verifications_gstin_checked", "gstin", "checked_at"),
+    )
+    id: Mapped[int] = pk()
+    vendor_id: Mapped[int] = mapped_column(ForeignKey("vendors.id"), index=True)
+    gstin: Mapped[str] = mapped_column(String(15))
+    result: Mapped[str] = mapped_column(String(12))
+    legal_name_seen: Mapped[str | None] = mapped_column(String(200))
+    note: Mapped[str | None] = mapped_column(Text)
+    source: Mapped[str] = mapped_column(String(20), default="GST_PORTAL_MANUAL",
+                                        server_default="GST_PORTAL_MANUAL")
+    checked_by_user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    checked_at: Mapped[datetime] = created_at()
+    corrects_id: Mapped[int | None] = mapped_column(ForeignKey("gstin_verifications.id"))
 
 
 class EnvironmentReset(Base):

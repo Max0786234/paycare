@@ -151,9 +151,15 @@ def _fail_run(sf, run_id, invoice_id, job_id, stage, message, tb) -> None:
               run_id=run_id)
 
 
+GST_REQUEST_CATEGORY = "GST_VERIFICATION_REQUEST"
+
+
 def _supersede_review_items(db: Session, invoice_id: int) -> None:
+    """A new decision replaces the previous decision's open items. GST-verification requests to
+    Procurement are separate tasks and stay open until Procurement records a check."""
     for item in db.scalars(select(m.ReviewItem).where(m.ReviewItem.invoice_id == invoice_id,
-                                                      m.ReviewItem.status.in_(("open", "info_requested")))):
+                                                      m.ReviewItem.status.in_(("open", "info_requested")),
+                                                      m.ReviewItem.category != GST_REQUEST_CATEGORY)):
         item.status = "superseded"
 
 
@@ -410,6 +416,8 @@ def _persist(db: Session, steps: Steps, run_id: int, invoice_id: int, extraction
     inv.invoice_number_norm = normalize_invoice_number(canonical.invoice_number)
     inv.invoice_date, inv.currency = canonical.invoice_date, canonical.currency
     inv.subtotal, inv.tax_total, inv.total = canonical.subtotal, (sum(taxes) if taxes else None), canonical.total
+    vendor_stage = next((s for s in result.stages if s.key == "vendor"), None)
+    inv.gst_registration_status = (vendor_stage.output.get("gst_registration") if vendor_stage else None) or "NOT_VERIFIED"
 
     snapshot = {"canonical": canonical.model_dump(mode="json"), "verification": verification,
                 "vendor_code": result.vendor.code if result.vendor else None,

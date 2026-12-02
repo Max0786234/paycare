@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import date
+
 from rapidfuzz import fuzz
 
 from paycare.domain.canonical import CanonicalInvoice
@@ -38,7 +40,49 @@ def identify(inv: CanonicalInvoice, repo: Repository, policy: Policy) -> tuple[V
     return None, "none", {}
 
 
-def run(inv: CanonicalInvoice, repo: Repository, policy: Policy) -> tuple[StageResult, VendorRecord | None]:
+_RESULT_TEXT = {"CANCELLED": "cancelled", "SUSPENDED": "suspended", "NOT_FOUND": "not found"}
+
+
+def gst_registration(vendor: VendorRecord, repo: Repository, policy: Policy, today: date) -> tuple[Check, str]:
+    """Use the latest MANUAL GST-portal check recorded by Procurement. Returns (check, status) where
+    status is the value stored on invoices.gst_registration_status. No API is called."""
+    if not vendor.gstin:
+        return mk(policy, "GST_REGISTRATION", "SKIP", "Vendor has no GSTIN in the master."), "NOT_VERIFIED"
+    rec = repo.latest_gstin_verification(vendor.gstin)
+    if rec is None:
+        return (mk(policy, "GST_REGISTRATION", "SKIP",
+                   "GST registration not verified: no check on the GST portal has been recorded for this vendor. "
+                   "Procurement can verify it on the GST portal (Search Taxpayer)."), "NOT_VERIFIED")
+    who = f"{rec.checked_by} on {rec.checked_at:%d %b %Y}"
+    age = (today - rec.checked_at.date()).days
+    evidence = {"result": rec.result, "legal_name_seen": rec.legal_name_seen, "checked_by": rec.checked_by,
+                "checked_at": rec.checked_at.isoformat(), "age_days": age, "source": "GST portal, manual check"}
+    if age > policy.gst_verification_max_age_days:
+        return (mk(policy, "GST_REGISTRATION", "SKIP",
+                   f"Last GST-portal check ({rec.result.lower().replace('_', ' ')}) was by {who}, {age} days ago — "
+                   f"older than the {policy.gst_verification_max_age_days}-day limit, so it no longer counts. "
+                   "Procurement should re-verify.", evidence=evidence), "NOT_VERIFIED")
+    status = f"MANUAL_{rec.result}"
+    if rec.result != "ACTIVE":
+        return (mk(policy, "GST_REGISTRATION", "FAIL",
+                   f"GSTIN {vendor.gstin} was found {_RESULT_TEXT[rec.result]} on the GST portal (manual check by {who}). "
+                   "Do not pay until the vendor's registration is resolved.", evidence=evidence), status)
+    seen = normalize_name(rec.legal_name_seen)
+    same = bool(seen) and (seen == vendor.normalized_name or seen in vendor.aliases or
+                           fuzz.WRatio(seen, vendor.normalized_name) >= policy.vendor_fuzzy_threshold)
+    if not same:
+        return (mk(policy, "GST_REGISTRATION", "FAIL",
+                   f"GSTIN is active on the GST portal, but the legal name recorded there "
+                   f"('{rec.legal_name_seen or 'not recorded'}') does not match {vendor.legal_name} "
+                   f"(manual check by {who}).", expected=vendor.legal_name, actual=rec.legal_name_seen,
+                   evidence=evidence), status)
+    return (mk(policy, "GST_REGISTRATION", "PASS",
+               f"GST registration active and legal name matches — manually verified on the GST portal by {who}.",
+               evidence=evidence), status)
+
+
+def run(inv: CanonicalInvoice, repo: Repository, policy: Policy, today: date | None = None
+        ) -> tuple[StageResult, VendorRecord | None]:
     checks: list[Check] = []
     vendor, method, ev = identify(inv, repo, policy)
     if vendor is None:
@@ -71,5 +115,8 @@ def run(inv: CanonicalInvoice, repo: Repository, policy: Policy) -> tuple[StageR
         checks.append(mk(policy, "GSTIN_MATCHES_VENDOR_MASTER", "FAIL",
                          f"Invoice GSTIN {inv_gstin} differs from the vendor master GSTIN {vendor.gstin}.{hint}",
                          expected=vendor.gstin, actual=inv_gstin))
+    reg_check, reg_status = gst_registration(vendor, repo, policy, today or date.today())
+    checks.append(reg_check)
     return (stage("vendor", "Vendor identification", checks, f"{vendor.legal_name} ({vendor.code}).",
-                  output={"vendor_code": vendor.code, "method": method, "status": vendor.status}), vendor)
+                  output={"vendor_code": vendor.code, "method": method, "status": vendor.status,
+                          "gst_registration": reg_status}), vendor)

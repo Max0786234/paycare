@@ -15,6 +15,7 @@ from paycare.domain.gst import normalize_gstin
 from paycare.domain.normalize import normalize_name
 from paycare.rules.types import (
     CompanyRecord,
+    GstinVerificationRecord,
     LinePosition,
     POLineRecord,
     PORecord,
@@ -33,6 +34,7 @@ class Repository(Protocol):
     def open_pos_for_vendor(self, vendor_id: int) -> list[PORecord]: ...
     def line_position(self, po_line_id: int, exclude_invoice_id: int | None) -> LinePosition: ...
     def prior_invoices_for_vendor(self, vendor_id: int, exclude_invoice_id: int | None) -> list[PriorInvoice]: ...
+    def latest_gstin_verification(self, gstin: str) -> GstinVerificationRecord | None: ...
 
 
 @dataclass
@@ -53,6 +55,7 @@ class InMemoryRepository:
     _grns: dict[int, tuple[str, ...]]
     invoices: dict[int, PriorInvoice] = field(default_factory=dict)
     reservations: list[_Reservation] = field(default_factory=list)
+    gstin_verifications: dict[str, GstinVerificationRecord] = field(default_factory=dict)
 
     # -- Repository protocol ---------------------------------------------------------
     def company(self) -> CompanyRecord:
@@ -81,6 +84,9 @@ class InMemoryRepository:
 
     def prior_invoices_for_vendor(self, vendor_id: int, exclude_invoice_id: int | None) -> list[PriorInvoice]:
         return [i for i in self.invoices.values() if i.vendor_id == vendor_id and i.invoice_id != exclude_invoice_id]
+
+    def latest_gstin_verification(self, gstin: str) -> GstinVerificationRecord | None:
+        return self.gstin_verifications.get(gstin)
 
     # -- construction ----------------------------------------------------------------
     @classmethod

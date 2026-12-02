@@ -57,6 +57,8 @@ CHECK_CATALOG: dict[str, CheckDef] = {
         _c("VENDOR_BLOCKED", "vendor", "block", "block", "Vendor is blocked"),
         _c("GSTIN_MATCHES_VENDOR_MASTER", "vendor", "review", "review",
            "Invoice GSTIN equals the vendor master GSTIN"),
+        _c("GST_REGISTRATION", "vendor", "review", "review",
+           "Vendor GST registration as recorded by Procurement from a manual check on the GST portal"),
         # PO
         _c("PO_NOT_FOUND", "po", "review", "review", "No purchase order could be matched"),
         _c("PO_INFERRED", "po", "review", "review", "PO inferred (no explicit reference); requires confirmation"),
@@ -122,6 +124,8 @@ class Policy(BaseModel):
     grn_required: Literal["always", "never", "per_po_flag"] = "per_po_flag"
     duplicate: DuplicateRules = DuplicateRules()
     vendor_fuzzy_threshold: int = Field(default=88, ge=50, le=100)
+    # A manual GST-portal verification older than this is treated as "not verified" (re-check needed)
+    gst_verification_max_age_days: int = Field(default=90, ge=1, le=3650)
     approval_limits: ApprovalLimits = ApprovalLimits()
     auto_authorise_below: Decimal | None = None  # OFF by default: humans authorise
     severity_overrides: dict[str, Severity] = Field(default_factory=dict)

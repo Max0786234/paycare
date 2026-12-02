@@ -41,6 +41,8 @@ ACTIONS = {
     "GSTIN_FORMAT": "Verify the vendor's GSTIN with the vendor; the printed number is malformed.",
     "GSTIN_CHECKSUM": "Verify the vendor's GSTIN with the vendor; the printed number fails the checksum.",
     "GSTIN_MATCHES_VENDOR_MASTER": "Confirm the GSTIN with the vendor and the vendor master.",
+    "GST_REGISTRATION": "Ask Procurement to resolve the vendor's GST registration (re-check the GST portal and "
+                        "contact the vendor); do not pay a cancelled, suspended or unregistered GSTIN.",
     "DUPLICATE_SUSPECTED": "Compare with the referenced invoice; reject if it is the same supply billed twice.",
     "CREDIT_NOTE": "Route to the credit-note process.",
     "FIELD_FORMAT_INVALID": "Correct the invalid fields and reprocess.",

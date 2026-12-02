@@ -9,7 +9,15 @@ from sqlalchemy.orm import Session, selectinload
 
 from paycare.db import models as m
 from paycare.domain.gst import normalize_gstin
-from paycare.rules.types import CompanyRecord, LinePosition, POLineRecord, PORecord, PriorInvoice, VendorRecord
+from paycare.rules.types import (
+    CompanyRecord,
+    GstinVerificationRecord,
+    LinePosition,
+    POLineRecord,
+    PORecord,
+    PriorInvoice,
+    VendorRecord,
+)
 
 ZERO = Decimal("0")
 
@@ -78,3 +86,13 @@ class SqlRepository:
         return [PriorInvoice(i.id, i.internal_ref, i.vendor_id, i.invoice_number, i.invoice_number_norm,
                              i.invoice_date, i.total if i.total is not None else i.subtotal, i.status)
                 for i in self.db.scalars(q)]
+
+    def latest_gstin_verification(self, gstin: str) -> GstinVerificationRecord | None:
+        row = self.db.execute(
+            select(m.GstinVerification, m.User.name).join(m.User, m.User.id == m.GstinVerification.checked_by_user_id)
+            .where(m.GstinVerification.gstin == gstin)
+            .order_by(m.GstinVerification.checked_at.desc(), m.GstinVerification.id.desc())).first()
+        if row is None:
+            return None
+        v, name = row
+        return GstinVerificationRecord(v.gstin, v.result, v.legal_name_seen, name, v.checked_at)

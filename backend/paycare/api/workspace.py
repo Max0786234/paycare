@@ -15,7 +15,8 @@ from paycare.api.deps import current_user, db_session, http_error, ser, user_dic
 from paycare.api.views import age_hours, invoice_row
 from paycare.db import models as m
 from paycare.policy import CHECK_CATALOG, Policy
-from paycare.workflow import policy_service, review
+from paycare.workflow import gst_verification, policy_service, review
+from paycare.workflow.orchestrator import GST_REQUEST_CATEGORY
 from paycare.workflow.review import ReviewError
 
 router = APIRouter(prefix="/api", tags=["workspace"])
@@ -36,9 +37,11 @@ def review_queue(tab: str = "authorisation", db: Session = Depends(db_session), 
         .where(m.Invoice.status.in_(TABS[tab])).order_by(m.Invoice.id)).all()
     items = []
     for inv, doc, vendor, run in rows:
-        item = db.scalars(select(m.ReviewItem).where(m.ReviewItem.invoice_id == inv.id,
-                                                     m.ReviewItem.status.in_(("open", "info_requested")))
-                          .order_by(m.ReviewItem.id.desc())).first()
+        open_items = db.scalars(select(m.ReviewItem).where(m.ReviewItem.invoice_id == inv.id,
+                                                           m.ReviewItem.status.in_(("open", "info_requested")))
+                                .order_by(m.ReviewItem.id.desc())).all()
+        item = next((i for i in open_items if i.category != GST_REQUEST_CATEGORY), None)
+        gst_requested = any(i.category == GST_REQUEST_CATEGORY for i in open_items)
         oldest_res = db.scalar(select(func.min(m.POLineReservation.created_at)).where(
             m.POLineReservation.invoice_id == inv.id, m.POLineReservation.state == "RESERVED"))
         codes = [c for c in db.scalars(select(m.CheckResult.check_code).where(
@@ -48,7 +51,8 @@ def review_queue(tab: str = "authorisation", db: Session = Depends(db_session), 
             "review_item": None if not item else {"id": item.id, "category": item.category, "priority": item.priority,
                                                    "assigned_role": item.assigned_role, "status": item.status},
             "issue_codes": sorted(set(codes)), "age_hours": age_hours(doc.received_at),
-            "reservation_age_hours": age_hours(oldest_res), "assigned_to_me": bool(item and item.assigned_role == user.role)})
+            "reservation_age_hours": age_hours(oldest_res), "assigned_to_me": bool(item and item.assigned_role == user.role),
+            "gst_verification_requested": gst_requested, "gst_registration_status": inv.gst_registration_status})
     counts = {k: db.scalar(select(func.count()).select_from(m.Invoice).where(m.Invoice.status.in_(v))) for k, v in TABS.items()}
     return {"tab": tab, "counts": counts, "items": items}
 
@@ -60,8 +64,10 @@ def vendors(db: Session = Depends(db_session)) -> list[dict]:
     inv_counts = dict(db.execute(select(m.Invoice.vendor_id, func.count()).group_by(m.Invoice.vendor_id)).all())
     out = []
     for v in db.scalars(select(m.Vendor).options(selectinload(m.Vendor.aliases)).order_by(m.Vendor.vendor_code)):
+        gst = gst_verification.summary(db, v)
         out.append({"id": v.id, "code": v.vendor_code, "legal_name": v.legal_name, "gstin": v.gstin,
-                    "gstin_note": "Format/checksum valid (offline); registration not verified",
+                    "gstin_note": "Format/checksum valid (offline). Registration: see GST portal checks.",
+                    "gst": gst,
                     "state_code": v.state_code, "status": v.status, "aliases": [a.alias for a in v.aliases],
                     "payment_terms_days": v.payment_terms_days, "email": v.email,
                     "po_count": po_counts.get(v.id, 0), "invoice_count": inv_counts.get(v.id, 0)})

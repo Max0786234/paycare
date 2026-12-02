@@ -13,7 +13,7 @@ from paycare.api.deps import current_user, db_session, http_error, ser, user_dic
 from paycare.api.views import allowed_actions, invoice_row, run_detail, run_steps, run_summary
 from paycare.db import models as m
 from paycare.db.session import session_factory
-from paycare.workflow import intake, review
+from paycare.workflow import gst_verification, intake, review
 from paycare.workflow.review import ReviewError
 
 router = APIRouter(prefix="/api", tags=["invoices"])
@@ -76,7 +76,10 @@ def _invoice_detail(db: Session, invoice_id: int, user: m.User) -> dict:
         "invoice": invoice_row(inv, doc, vendor, latest) | {
             "subtotal": ser(inv.subtotal), "tax_total": ser(inv.tax_total),
             "gst_registration_status": inv.gst_registration_status,
-            "gst_registration_note": "GST registration not verified — no authoritative registry was consulted.",
+            "gst_registration_note": (
+                "GST registration is checked manually by Procurement on the official GST portal; "
+                "PayCare calls no registry API." if inv.gst_registration_status != "NOT_VERIFIED" else
+                "GST registration not verified — no GST-portal check is recorded for this vendor."),
             "po_number": po.po_number if po else None, "po_reference_raw": inv.po_reference_raw},
         "document": {"filename": doc.filename, "pages": doc.page_count, "has_text_layer": doc.has_text_layer,
                      "source": doc.source, "sha256": doc.sha256, "size_bytes": doc.size_bytes},
@@ -94,7 +97,17 @@ def _invoice_detail(db: Session, invoice_id: int, user: m.User) -> dict:
                           "run_id": r.run_id, "created_at": ser(r.created_at), "closed_at": ser(r.closed_at)}
                          for r, pl, po_ in reservations],
         "actions": allowed_actions(db, inv, user),
+        "gst": _gst_block(db, vendor, user),
     }
+
+
+def _gst_block(db: Session, vendor: m.Vendor | None, user: m.User) -> dict | None:
+    s = gst_verification.summary(db, vendor)
+    if s is None:
+        return None
+    return s | {"can_record": user.role in gst_verification.RECORDER_ROLES and bool(vendor.gstin),
+                "can_request": user.role in gst_verification.REQUESTER_ROLES and bool(vendor.gstin)
+                and not s["request_open"]}
 
 
 @router.get("/invoices/{invoice_id}")

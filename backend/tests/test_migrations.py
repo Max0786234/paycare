@@ -9,7 +9,7 @@ EXPECTED_TABLES = {
     "policy_versions", "jobs", "processing_runs", "processing_steps", "extractions",
     "field_evidence", "line_matches", "check_results", "field_corrections",
     "po_line_reservations", "review_items", "review_comments", "approvals", "audit_log",
-    "environment_resets",
+    "environment_resets", "gstin_verifications",
 }
 
 
@@ -21,7 +21,7 @@ def test_all_tables_and_view_exist(engine):
 
 def test_schema_at_head(engine):
     with engine.connect() as conn:
-        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0002"
+        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0003"
 
 
 def test_downgrade_and_reupgrade_roundtrip(engine, db_url):

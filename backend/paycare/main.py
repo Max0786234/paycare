@@ -5,7 +5,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 
-from paycare.api import demo, invoices, system, workspace
+from paycare.api import demo, gst, invoices, system, workspace
 from paycare.config import get_settings
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"  # built SPA (Docker image)
@@ -29,7 +29,7 @@ def create_app(start_worker: bool | None = None) -> FastAPI:
             await worker.stop()
 
     app = FastAPI(title="PayCare API", version="0.5.0", lifespan=lifespan)
-    for r in (system.router, invoices.router, workspace.router, demo.router):
+    for r in (system.router, invoices.router, workspace.router, demo.router, gst.router):
         app.include_router(r)
 
     if STATIC_DIR.exists():
