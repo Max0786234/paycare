@@ -104,6 +104,34 @@ def test_two_way_services_cannot_exceed_ordered_quantity():
     assert any(c.is_issue for c in check(r, "QTY_EXCEEDS_ORDERED"))
 
 
+def test_qty_allowance_is_the_stricter_of_pct_and_abs():
+    from paycare.rules.lines import qty_allowance
+    assert qty_allowance(Policy(qty_tolerance={"pct": "10"}), Decimal("20")) == Decimal("2")
+    assert qty_allowance(Policy(qty_tolerance={"pct": "10", "abs": "1"}), Decimal("20")) == Decimal("1")
+    assert qty_allowance(DEFAULT_POLICY, Decimal("20")) == Decimal("0")
+
+
+def test_qty_tolerance_cap_changes_the_outcome():
+    """E1b bills 5 when 4 received units remain. 25% of 10 received tolerates it; a cap of 0 does not."""
+    from paycare.rules.simulator import Simulator
+
+    def run_e1b(policy):
+        sim = Simulator(policy)
+        a_inv, _, _ = load_truth("E1a")
+        a = sim.submit(a_inv, uniform_verification(a_inv, "TEXT_LAYER_MATCH"))
+        sim.approve(a.invoice_id)
+        b_inv, _, _ = load_truth("E1b")
+        return sim.submit(b_inv, uniform_verification(b_inv, "TEXT_LAYER_MATCH")).runs[-1]
+
+    assert "QTY_EXCEEDS_AVAILABLE" not in run_e1b(Policy(qty_tolerance={"pct": "25"})).flagged_codes()
+    assert "QTY_EXCEEDS_AVAILABLE" in run_e1b(Policy(qty_tolerance={"pct": "25", "abs": "0"})).flagged_codes()
+
+
+def test_line_match_records_quantity_available():
+    r = run(truth("E1b"))  # nothing invoiced yet in a fresh repository: 10 received
+    assert r.line_matches[0].qty_available == Decimal("10")
+
+
 def test_grn_policy_never_turns_three_way_into_two_way():
     r = run(truth("X7"), policy=Policy(grn_required="never"))
     assert "GRN_MISSING" not in r.flagged_codes() and r.decision.outcome == "APPROVED_FOR_AUTHORISATION"

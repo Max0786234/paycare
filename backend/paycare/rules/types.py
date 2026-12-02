@@ -121,6 +121,9 @@ class LineMatchResult:
     po_unit_price: Decimal | None
     qty: Decimal | None
     price_variance_pct: Decimal | None
+    # quantity still available to invoice on the PO line at decision time (received-based for
+    # GRN lines, ordered-based for two-way lines); None when not evaluated
+    qty_available: Decimal | None = None
 
 
 @dataclass

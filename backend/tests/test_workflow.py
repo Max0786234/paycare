@@ -188,7 +188,10 @@ def test_rejection_releases_quantity_for_other_invoices(world):
     a = submit(sf, "E1a")  # 6 reserved, awaiting authorisation
     b = submit(sf, "E1b")  # 5 > 10-6 → review
     with sf() as db:
-        assert latest_run(db, b).outcome == "REVIEW_REQUIRED"
+        run_b = latest_run(db, b)
+        assert run_b.outcome == "REVIEW_REQUIRED"
+        # qty_variance = billed − available at decision time = 5 − (10 − 6 held by A) = +1
+        assert db.scalars(select(m.LineMatch.qty_variance).where(m.LineMatch.run_id == run_b.id)).one() == Decimal("1")
         review.reject(db, a, user(db, "ap_executive"), "Duplicate of a manual entry")
         review.reprocess(db, b, user(db, "ap_executive"))
         db.commit()

@@ -37,6 +37,9 @@ from paycare.workflow.repo_sql import SqlRepository
 from paycare.workflow.stages import OUTCOME_TO_STATUS, STAGE_LABELS, STAGE_SEQ, TERMINAL_INVOICE_STATUSES
 
 SYSTEM = "system:worker"
+# Serialises stages 4–10 per PO (released at commit). A module constant so the concurrency test can
+# prove the race exists without it.
+PO_LOCK_SQL = "SELECT pg_advisory_xact_lock(:k)"
 
 
 def _now() -> datetime:
@@ -250,7 +253,7 @@ def _execute(sf: sessionmaker, steps: Steps, run_id: int, invoice_id: int, use_o
         repo = SqlRepository(db)
         result = evaluate(canonical, verification, repo, policy, invoice_id=invoice_id, today=today)
         if result.po is not None:
-            db.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": result.po.id})
+            db.execute(text(PO_LOCK_SQL), {"k": result.po.id})
             result = evaluate(canonical, verification, SqlRepository(db), policy, invoice_id=invoice_id, today=today)
         _persist(db, steps, run_id, invoice_id, extraction_id, canonical, evidence, verification, ocr_used, result)
 
@@ -362,7 +365,9 @@ def _persist(db: Session, steps: Steps, run_id: int, invoice_id: int, extraction
     for lm in result.line_matches:
         db.add(m.LineMatch(run_id=run_id, invoice_line_id=line_ids[lm.invoice_line_no], po_line_id=lm.po_line_id,
                            method=lm.method if lm.method in m.MATCH_METHODS else "fuzzy", score=lm.score,
-                           qty_variance=None, price_variance_pct=lm.price_variance_pct,
+                           # billed − available-to-invoice at decision time (positive = over-billed)
+                           qty_variance=(lm.qty - lm.qty_available) if lm.qty is not None and lm.qty_available is not None else None,
+                           price_variance_pct=lm.price_variance_pct,
                            evidence={"effective_unit_price": str(lm.effective_unit_price) if lm.effective_unit_price is not None else None,
                                      "po_unit_price": str(lm.po_unit_price) if lm.po_unit_price is not None else None,
                                      "po_line_no": lm.po_line_no}))

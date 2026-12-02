@@ -21,7 +21,10 @@ def price_allowance(policy: Policy, po_price: Decimal) -> Decimal:
 
 
 def qty_allowance(policy: Policy, reference: Decimal) -> Decimal:
-    return reference * policy.qty_tolerance.pct / 100
+    """Extra quantity tolerated: the stricter of pct and the absolute cap (same rule as price)."""
+    pct_amt = reference * policy.qty_tolerance.pct / 100
+    cap = policy.qty_tolerance.abs
+    return min(pct_amt, cap) if cap is not None else pct_amt
 
 
 def run_lines(inv: CanonicalInvoice, po: PORecord | None, repo: Repository, policy: Policy,
@@ -77,6 +80,7 @@ def run_lines(inv: CanonicalInvoice, po: PORecord | None, repo: Repository, poli
                              f"Line {ln.line_no} is billed in '{ln.uom}' but the PO line is in '{pl.uom}'.",
                              expected=pl.uom, actual=ln.uom, line_no=ln.line_no))
         # ordered quantity (receipt-based lines are checked in stage 8)
+        remaining = None
         if ln.qty is not None and not _grn_required(policy, pl):
             pos = repo.line_position(pl.id, invoice_id)
             remaining = pos.ordered - pos.consumed - pos.reserved_by_others
@@ -88,7 +92,7 @@ def run_lines(inv: CanonicalInvoice, po: PORecord | None, repo: Repository, poli
                                  evidence={"ordered": str(pos.ordered), "consumed": str(pos.consumed),
                                            "reserved_by_other_invoices": str(pos.reserved_by_others)}))
         matches.append(LineMatchResult(ln.line_no, pl.id, pl.line_no, a.method, Decimal(str(round(a.score, 2))),
-                                       eff, pl.unit_price, ln.qty, variance_pct))
+                                       eff, pl.unit_price, ln.qty, variance_pct, qty_available=remaining))
 
     matched = sum(1 for m in matches if m.po_line_id)
     if not any(c.is_issue for c in checks):
@@ -118,6 +122,7 @@ def run_receipt(inv: CanonicalInvoice, po: PORecord | None, matches: list[LineMa
             continue
         pos = repo.line_position(pl.id, invoice_id)
         available = pos.received - pos.consumed - pos.reserved_by_others
+        m.qty_available = available
         row = {"invoice_line": m.invoice_line_no, "po_line": pl.line_no, "description": pl.description,
                "ordered": str(pos.ordered), "received": str(pos.received), "already_invoiced": str(pos.consumed),
                "reserved_by_other_invoices": str(pos.reserved_by_others), "available": str(available),
