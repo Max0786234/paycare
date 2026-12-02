@@ -13,8 +13,8 @@
 | Background work | In-process worker, Postgres-persisted jobs with leases (no Celery/Redis) |
 | Auth | Demo role switcher; role + approval limit enforced server-side |
 | GST | IRP out of scope. Offline GSTIN format/checksum and tax-logic checks, clearly labelled |
-| LLM provider | **Hugging Face Inference Providers** (OpenAI-compatible router) |
-| Hosting | **Azure** |
+| LLM provider | **Groq** (OpenAI-compatible API). Originally planned: Hugging Face Inference Providers; replaced by Groq |
+| Hosting | **Azure** Container Apps (Consumption, min 0 / max 1) + free **Neon** Postgres (budget ≈ $5/month) |
 | Stretch features | None until Phase 7 is complete |
 
 ---
@@ -24,10 +24,10 @@
 One deployable container (modular monolith), one PostgreSQL database, one external AI dependency.
 
 ```
-Azure Container Apps (min replicas = 1)
+Azure Container Apps (Consumption, min 0 / max 1 replicas)
 ┌──────────────────────────────────────────────────────────────────────┐
 │ FastAPI process                                                       │
-│  ├─ HTTP API  /api/*            ├─ SSE  /api/runs/{id}/events          │
+│  ├─ HTTP API  /api/*            ├─ SSE  /api/invoices/{id}/events      │
 │  ├─ Static SPA (React build)                                           │
 │  └─ Worker (asyncio task, same process)                                │
 │       claim job ─► orchestrator ─► stages ─► decision ─► commit         │
@@ -38,21 +38,22 @@ Azure Container Apps (min replicas = 1)
 │  workflow · review · audit · policy                                    │
 └───────────────┬──────────────────────────────────────┬────────────────┘
                 ▼                                      ▼
- Azure Database for PostgreSQL              Hugging Face Inference Providers
- (Flexible Server) — data, PDFs (bytea),    router.huggingface.co/v1
- page images, evidence crops, jobs          (vision + text chat completions)
+ PostgreSQL (Neon free tier) — data,        Groq API  api.groq.com/openai/v1
+ PDFs (bytea), page images, evidence        gpt-oss-120b (text) · qwen3.8-27b (vision)
+ crops, jobs
 ```
 
-### 1.1 Hugging Face usage
-- Calls go through the OpenAI-compatible **chat completions** endpoint on the HF router, authenticated with a fine-grained `HF_TOKEN` that has Inference Providers permission.
-- Two configurable model slots: `EXTRACT_TEXT_MODEL` (digital PDFs, text input) and `EXTRACT_VISION_MODEL` (scanned pages, image input, must support grounding / bounding boxes). Candidates are Qwen-VL-family models. **The final choice comes from a Phase 4 spike that measures them on our synthetic set.**
+### 1.1 LLM usage (Groq)
+- Calls go through Groq's OpenAI-compatible **chat completions** endpoint (`docintel/llm.py OpenAICompatibleClient`), authenticated with `LLM_API_KEY`.
+- Two model slots: `EXTRACT_TEXT_MODEL` = `openai/gpt-oss-120b` (PDFs with a text layer; this model has no image input) and `EXTRACT_VISION_MODEL` = `qwen/qwen3.8-27b` (scanned pages). Chosen by live evaluation on the synthetic set (`data/eval/`).
+- Groq specifics: every schema key is required (nullable), because Groq structured output otherwise omits optional keys. If constrained decoding fails, the client falls back to `json_object` mode with the schema in the prompt. On rate limits it waits the time the provider states (at most 60 s).
 - Structured output: we request a JSON schema (`response_format`) where the provider supports it. **The response is always validated with Pydantic regardless.** On a schema failure we make one repair retry, then fail the stage, which sends the invoice to human review.
 - Every call records `model_id`, `provider`, `prompt_version`, latency and token usage on the extraction record. Responses are cached by `sha256(document) + model + prompt_version`. A cache hit is shown as **"cached extraction"** in the run view, never as a fresh call.
 
-### 1.2 Azure deployment (Phase 7)
-- **Azure Container Apps** runs one container, **min replicas = 1** so it never cold-starts during the demo. Secrets are stored as Container Apps secrets.
-- **Azure Database for PostgreSQL Flexible Server** (Burstable tier). It supports standard `FOR UPDATE SKIP LOCKED` and advisory locks, which the worker relies on.
-- **Azure Container Registry** holds the image.
+### 1.2 Azure deployment (as deployed; see docs/03-DEPLOY-AZURE.md)
+- **Azure Container Apps** (Consumption) runs one container with **min 0 / max 1 replicas** (scale to zero to keep cost low; expect a cold start after idle). Secrets are stored as Container Apps secrets.
+- **Neon** free-tier PostgreSQL instead of Azure Database for PostgreSQL (over the ≈ $5/month budget). It supports `FOR UPDATE SKIP LOCKED` and advisory locks, which the worker relies on.
+- **Azure Container Registry** (Basic) holds the image; images are built locally because ACR Tasks are blocked on the student subscription.
 - Container Apps restarts replicas on revision deploys and platform maintenance. That is exactly why §3 (restart-safe jobs) is mandatory and not merely nice to have.
 - Local development uses docker-compose Postgres with the same image and the same migrations.
 

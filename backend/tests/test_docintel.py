@@ -13,7 +13,7 @@ from paycare.docintel import pipeline
 from paycare.docintel.analyze import analyze_pdf
 from paycare.docintel.evidence import build_evidence, verification_map
 from paycare.docintel.extract import extract
-from paycare.docintel.llm import HFChatClient, LLMError, LLMResponse
+from paycare.docintel.llm import LLMError, LLMResponse, OpenAICompatibleClient
 from paycare.docintel.parse import parse_amount, parse_date, parse_rate
 from paycare.domain.canonical import CanonicalInvoice
 from paycare.policy import DEFAULT_POLICY
@@ -121,7 +121,7 @@ def test_invalid_region_bbox_is_rejected():
 
 # --- LLM client (mocked HTTP) ----------------------------------------------------------------
 def _client(handler, **kw):
-    return HFChatClient("hf_test", "test/model", transport=httpx.MockTransport(handler), sleep=lambda s: None, **kw)
+    return OpenAICompatibleClient("gsk_test", "test/model", transport=httpx.MockTransport(handler), sleep=lambda s: None, **kw)
 
 
 def _ok(content="{}"):
@@ -138,7 +138,7 @@ def test_client_success_sends_auth_and_schema():
         return _ok('{"a": 1}')
 
     r = _client(handler).complete([{"role": "user", "content": "x"}], {"type": "object"})
-    assert seen["auth"] == "Bearer hf_test" and seen["body"]["response_format"]["type"] == "json_schema"
+    assert seen["auth"] == "Bearer gsk_test" and seen["body"]["response_format"]["type"] == "json_schema"
     assert seen["body"]["temperature"] == 0 and r.content == '{"a": 1}' and r.structured
 
 
@@ -151,7 +151,7 @@ def test_client_honours_provider_wait_on_rate_limit():
     waits = []
     calls = iter([httpx.Response(429, text='{"error":{"message":"Rate limit reached ... Please try again in 15.6s."}}'),
                   httpx.Response(429, headers={"retry-after": "3"}, text="slow"), _ok()])
-    c = HFChatClient("k", "m", transport=httpx.MockTransport(lambda req: next(calls)), sleep=waits.append)
+    c = OpenAICompatibleClient("k", "m", transport=httpx.MockTransport(lambda req: next(calls)), sleep=waits.append)
     c.complete([], None)
     assert waits == [16.1, 3.5]
 
@@ -191,7 +191,7 @@ def test_client_gives_up_with_llm_error():
 
 def test_client_requires_token():
     with pytest.raises(LLMError, match="API key is not configured"):
-        HFChatClient("", "m")
+        OpenAICompatibleClient("", "m")
 
 
 # --- extraction parse path ------------------------------------------------------------------

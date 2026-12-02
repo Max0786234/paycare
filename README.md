@@ -10,7 +10,7 @@ PayCare takes a supplier invoice PDF and produces a clear, explained decision: *
 |---|---|---|
 | 1 | Intake | Stores the PDF, hashes it, blocks exact re-submissions before any AI is spent |
 | 2 | Document analysis | Text-layer PDF vs scanned image; renders pages |
-| 3 | Extraction | An LLM (Hugging Face Inference Providers) **transcribes values verbatim**; PayCare parses amounts and dates deterministically |
+| 3 | Extraction | An LLM (Groq: `gpt-oss-120b` for text PDFs, `qwen3.8-27b` for scans) **transcribes values verbatim**; PayCare parses amounts and dates deterministically |
 | 4 | Evidence verification | Each critical value must be found in the PDF text layer, or confirmed by an **independent OCR read** of the scan, or by a human. Arithmetic that adds up is *not* treated as proof. |
 | 5 | Vendor identification | GSTIN → name/alias → fuzzy (flagged) |
 | 6 | PO discovery | Explicit reference, or **inferred** from the vendor's open POs (always needs confirmation) |
@@ -36,7 +36,7 @@ Expected outcomes for all 21 sample PDFs are in `data/ground_truth/*.json`.
 ## Run locally (Windows / PowerShell)
 Prerequisites: Docker Desktop, Python 3.12, Node 20+.
 ```powershell
-copy .env.example .env          # set HF_TOKEN, EXTRACT_TEXT_MODEL, EXTRACT_VISION_MODEL
+copy .env.example .env          # set LLM_API_KEY (Groq); model names are pre-filled
 docker compose up -d db         # Postgres 16 on localhost:5433
 
 cd backend
@@ -51,7 +51,7 @@ npm install
 npm run build                   # served by FastAPI at http://localhost:8000
 # or: npm run dev  → http://localhost:5173 (proxies /api)
 ```
-Without `HF_TOKEN`, runs stop visibly at the extraction stage and go to human review; nothing is faked. The independent OCR check needs Tesseract, which is included in the Docker image. On a host without it, scanned fields go to review.
+Without `LLM_API_KEY`, runs stop visibly at the extraction stage and go to human review; nothing is faked. The independent OCR check needs Tesseract, which is included in the Docker image. On a host without it, scanned fields go to review.
 
 Full image (API + worker + UI + Tesseract): `docker build -t paycare .`. Azure deployment: [docs/03-DEPLOY-AZURE.md](docs/03-DEPLOY-AZURE.md).
 

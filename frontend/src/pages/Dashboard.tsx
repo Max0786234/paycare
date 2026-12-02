@@ -58,7 +58,7 @@ export default function Dashboard() {
         <div className="mb-5 flex gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
-            <span className="font-medium">Extraction model not configured.</span> Set <code>HF_TOKEN</code> and the model names to process new
+            <span className="font-medium">Extraction model not configured.</span> Set <code>LLM_API_KEY</code> (Groq) and the model names to process new
             invoices. Until then each run stops at the extraction stage, fails visibly, and goes to human review.
           </span>
         </div>

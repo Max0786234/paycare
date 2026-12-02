@@ -1,4 +1,4 @@
-"""Chat client for Hugging Face Inference Providers (OpenAI-compatible router).
+"""Chat client for an OpenAI-compatible chat-completions API (Groq in this deployment).
 
 Notes
 - Structured output (response_format json_schema) support varies by provider/model; if the
@@ -39,14 +39,14 @@ class ChatClient(Protocol):
 
 
 class OpenAICompatibleClient:
-    """Chat completions over any OpenAI-compatible endpoint (Groq, Hugging Face router, …)."""
+    """Chat completions over an OpenAI-compatible endpoint (Groq)."""
 
-    def __init__(self, token: str, model: str, base_url: str = "https://router.huggingface.co/v1",
+    def __init__(self, token: str, model: str, base_url: str = "https://api.groq.com/openai/v1",
                  timeout: float = 120.0, max_retries: int = 3, transport: httpx.BaseTransport | None = None,
-                 sleep=time.sleep, provider: str = "huggingface"):
+                 sleep=time.sleep, provider: str = "groq"):
         self.provider = provider
         if not token:
-            raise LLMError("LLM API key is not configured (set LLM_API_KEY or HF_TOKEN)")
+            raise LLMError("LLM API key is not configured (set LLM_API_KEY)")
         if not model:
             raise LLMError("No model configured for extraction")
         self.model = model
@@ -101,8 +101,6 @@ class OpenAICompatibleClient:
             return LLMResponse(content=content, model=data.get("model", self.model), provider=self.provider,
                                latency_ms=latency, usage=data.get("usage") or {}, structured=structured)
 
-
-HFChatClient = OpenAICompatibleClient  # backwards-compatible name
 
 MAX_RETRY_WAIT = 60.0
 

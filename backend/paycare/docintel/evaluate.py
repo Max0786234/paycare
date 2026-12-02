@@ -1,4 +1,4 @@
-"""Live extraction evaluation against ground truth (needs HF_TOKEN + model config).
+"""Live extraction evaluation against ground truth (needs LLM_API_KEY + model config).
 
   python -m paycare.docintel.evaluate [--only H1,E2a] [--model org/model]
 
