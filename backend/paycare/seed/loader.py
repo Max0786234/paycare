@@ -27,7 +27,7 @@ _TRUNCATE_TABLES = [
     "field_corrections", "check_results", "line_matches", "field_evidence", "extractions",
     "invoice_lines", "processing_steps", "jobs", "processing_runs", "invoices", "document_pages",
     "documents", "policy_versions", "grn_lines", "goods_receipts", "po_lines", "purchase_orders",
-    "gstin_verifications", "vendor_aliases", "vendors", "users", "company",
+    "gstin_verifications", "uom_conversions", "vendor_aliases", "vendors", "users", "company",
 ]
 
 _STREETS = ["MG Road", "Industrial Area Phase II", "Ring Road", "Station Road", "Commercial Street",
@@ -81,6 +81,7 @@ def reset_and_seed(db: Session, actor_label: str = "system:seed", note: str | No
     db.add_all(m.User(**u) for u in data.USERS)
     db.add(m.PolicyVersion(version=1, config=DEFAULT_POLICY.model_dump(mode="json"), is_active=True,
                            note="Baseline policy"))
+    db.add_all(m.UomConversion(**c) for c in data.UOM_CONVERSIONS)
 
     gstins = data.vendor_gstins()
     vendors: dict[str, m.Vendor] = {}

@@ -171,7 +171,11 @@ export function LinesTable({ lines, poNumber, poMatch }: { lines: RunLine[]; poN
               <tr key={l.line_no}>
                 <td className={td}>{l.line_no}</td>
                 <td className={cx(td, 'min-w-[180px]')}>{l.description}</td>
-                <td className={cx(td, num)}>{qty(l.qty)} {l.uom ?? ''}</td>
+                <td className={cx(td, num)}>
+                  {qty(l.qty)} {l.uom ?? ''}
+                  {l.match?.compared_qty && l.match.po_uom && l.uom && l.match.compared_qty !== l.qty &&
+                    <div className="text-xs text-slate-500" title="Converted to the PO unit using unit master data">= {qty(l.match.compared_qty)} {l.match.po_uom}</div>}
+                </td>
                 <td className={cx(td, num)}>
                   {inr(l.unit_price)}
                   {variance !== 0 && <div className={cx('text-xs', variance > 0 ? 'text-amber-700' : 'text-slate-500')}>{variance > 0 ? '+' : ''}{variance}%</div>}

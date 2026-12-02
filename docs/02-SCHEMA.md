@@ -1,9 +1,9 @@
 # PayCare — Database schema (generated)
 
-Generated from the migrated database by `backend/scripts/gen_schema_doc.py` (revision `0003`).
+Generated from the migrated database by `backend/scripts/gen_schema_doc.py` (revision `0004`).
 Do not edit by hand. Design rationale lives in `01-ARCHITECTURE.md`.
 
-**28 tables + view `po_line_position`.**
+**29 tables + view `po_line_position`.**
 
 ## `approvals`
 
@@ -560,6 +560,22 @@ Do not edit by hand. Design rationale lives in `01-ARCHITECTURE.md`.
 - FK `review_items_run_id_fkey`: `FOREIGN KEY (run_id) REFERENCES processing_runs(id)`
 - INDEX `ix_review_items_invoice_id`: `btree (invoice_id)`
 - INDEX `ix_review_items_open`: `btree (status, assigned_role)`
+
+## `uom_conversions`
+
+| column | type | null |
+|---|---|---|
+| id | bigint |  |
+| item_code | varchar(40) | yes |
+| from_uom | varchar(10) |  |
+| to_uom | varchar(10) |  |
+| factor | numeric(14,6) |  |
+| note | text | yes |
+| created_at | timestamptz |  |
+
+- CHECK `ck_uom_conversions_distinct_units`: `CHECK (((from_uom)::text <> (to_uom)::text))`
+- CHECK `ck_uom_conversions_factor_positive`: `CHECK ((factor > (0)::numeric))`
+- INDEX `uq_uom_conversions_rule`: `btree (COALESCE(item_code, ''::character varying), from_uom, to_uom)` (unique)
 
 ## `users`
 

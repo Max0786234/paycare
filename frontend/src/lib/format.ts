@@ -81,6 +81,7 @@ const CODE_LABELS: Record<string, string> = {
   QTY_EXCEEDS_ORDERED: 'Qty exceeds ordered',
   QTY_EXCEEDS_AVAILABLE: 'Qty exceeds received',
   UOM_MISMATCH: 'Unit mismatch',
+  UOM_CONVERTED: 'Unit converted',
   GRN_MISSING: 'No goods receipt',
   GST_TYPE_BY_STATE: 'Wrong GST type',
   GST_AMOUNTS: 'GST amount error',

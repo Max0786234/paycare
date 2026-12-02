@@ -16,6 +16,7 @@ from paycare.rules.types import (
     POLineRecord,
     PORecord,
     PriorInvoice,
+    UomConversionRecord,
     VendorRecord,
 )
 
@@ -86,6 +87,11 @@ class SqlRepository:
         return [PriorInvoice(i.id, i.internal_ref, i.vendor_id, i.invoice_number, i.invoice_number_norm,
                              i.invoice_date, i.total if i.total is not None else i.subtotal, i.status)
                 for i in self.db.scalars(q)]
+
+    def uom_conversions(self, item_code: str | None) -> list[UomConversionRecord]:
+        rows = self.db.scalars(select(m.UomConversion).where(
+            (m.UomConversion.item_code.is_(None)) | (m.UomConversion.item_code == item_code)))
+        return [UomConversionRecord(r.item_code, r.from_uom, r.to_uom, r.factor, r.note) for r in rows]
 
     def latest_gstin_verification(self, gstin: str) -> GstinVerificationRecord | None:
         row = self.db.execute(

@@ -98,7 +98,9 @@ def run_detail(db: Session, run: m.ProcessingRun) -> dict:
                                           "po_unit_price": ser(po_line.unit_price) if po_line else None,
                                           "po_qty": ser(po_line.qty_ordered) if po_line else None,
                                           "price_variance_pct": ser(lm.price_variance_pct),
-                                          "qty_variance": ser(lm.qty_variance)},
+                                          "qty_variance": ser(lm.qty_variance),
+                                          "po_uom": po_line.uom if po_line else None,
+                                          "compared_qty": (lm.evidence or {}).get("compared_qty")},
             "current_position": pos,
         })
     return {"run": run_summary(run, pv.version if pv else None), "steps": run_steps(db, run.id), "evidence": evidence,

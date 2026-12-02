@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, History, Radio } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -9,7 +9,7 @@ import { DecisionPanel, EvidenceTable, LinesTable } from '../components/run/Pane
 import { Timeline } from '../components/run/Timeline'
 import { useLive } from '../components/run/useLive'
 import { InvoiceStatusBadge, OutcomeBadge, Pill } from '../components/status'
-import { Card, cx, ErrorNote, KV, Spinner, Table, Tabs, td, th } from '../components/ui'
+import { Button, Card, cx, ErrorNote, Input, KV, Spinner, Table, Tabs, td, th } from '../components/ui'
 import { api, type InvoiceDetail as Detail } from '../lib/api'
 import { codeLabel, dateShort, dateTime, humanize, inr, ms, qty, roleLabel } from '../lib/format'
 import { useRole } from '../role'
@@ -235,10 +235,46 @@ function HistoryTab({ d }: { d: Detail }) {
         <ul className="space-y-1 text-sm text-slate-700">
           {d.review_items.map((r) => (
             <li key={r.id}>{humanize(r.kind)} · {codeLabel(r.category)} · {roleLabel(r.assigned_role)} · <span className="text-slate-500">{r.status}</span>
-              {r.resolution_note && <span className="text-slate-500"> — {r.resolution_note}</span>}</li>
+              {r.resolution_note && <span className="text-slate-500"> — {r.resolution_note}</span>}
+              <CommentThread invoiceId={d.invoice.id} item={r} /></li>
           ))}
         </ul>
       </section>
+    </div>
+  )
+}
+
+const COMMENT_ROLES = ['ap_executive', 'procurement', 'finance_manager']
+
+function CommentThread({ invoiceId, item }: { invoiceId: number; item: Detail['review_items'][number] }) {
+  const { role } = useRole()
+  const qc = useQueryClient()
+  const [text, setText] = useState('')
+  const add = useMutation({
+    mutationFn: () => api.addReviewComment(item.id, text),
+    onSuccess: () => { setText(''); qc.invalidateQueries({ queryKey: ['invoice', invoiceId] }) },
+  })
+  const open = item.status === 'open' || item.status === 'info_requested'
+  const canComment = open && COMMENT_ROLES.includes(role)
+  if (!item.comments.length && !canComment) return null
+  return (
+    <div className="mt-1.5 ml-4 space-y-1.5 border-l-2 border-slate-200 pl-3">
+      {item.comments.map((c) => (
+        <div key={c.id} className="text-xs">
+          <span className="font-medium text-slate-800">{c.user.name}</span>
+          <span className="text-slate-500"> ({roleLabel(c.user.role)}) · {dateTime(c.at)}</span>
+          <p className="whitespace-pre-wrap text-slate-700">{c.body}</p>
+        </div>
+      ))}
+      {canComment && (
+        <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (text.trim()) add.mutate() }}>
+          <Input value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} aria-label="Add a comment"
+                 placeholder="Add a comment (e.g. asked Procurement to confirm the PO)" className="max-w-md text-xs" />
+          <Button size="sm" type="submit" disabled={!text.trim()} loading={add.isPending}>Comment</Button>
+          <span className="text-xs text-slate-400">Comments cannot be edited or deleted.</span>
+          <div className="w-full"><ErrorNote error={add.error} /></div>
+        </form>
+      )}
     </div>
   )
 }

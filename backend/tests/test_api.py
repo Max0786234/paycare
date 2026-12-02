@@ -14,7 +14,7 @@ def client(db):
 
 def test_health_reports_db_and_schema_revision(client):
     body = client.get("/api/health").json()
-    assert body == {"status": "ok", "database": True, "schema_revision": "0003", "error": None}
+    assert body == {"status": "ok", "database": True, "schema_revision": "0004", "error": None}
 
 
 def test_meta_lists_ten_stages_gst_disclaimer_and_capabilities(client):

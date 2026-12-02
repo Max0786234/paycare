@@ -376,7 +376,9 @@ def _persist(db: Session, steps: Steps, run_id: int, invoice_id: int, extraction
                            price_variance_pct=lm.price_variance_pct,
                            evidence={"effective_unit_price": str(lm.effective_unit_price) if lm.effective_unit_price is not None else None,
                                      "po_unit_price": str(lm.po_unit_price) if lm.po_unit_price is not None else None,
-                                     "po_line_no": lm.po_line_no}))
+                                     "po_line_no": lm.po_line_no,
+                                     # quantity in the PO line's unit (differs from the printed qty after a UOM conversion)
+                                     "compared_qty": str(lm.qty) if lm.qty is not None else None}))
 
     # steps 4..10 with their checks
     counts: dict[str, int] = {}

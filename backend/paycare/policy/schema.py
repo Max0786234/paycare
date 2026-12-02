@@ -74,7 +74,10 @@ CHECK_CATALOG: dict[str, CheckDef] = {
         _c("PRICE_WITHIN_TOLERANCE", "lines", "info", "info", "Unit price differs but within tolerance"),
         _c("PRICE_OVER_TOLERANCE", "lines", "review", "review", "Unit price exceeds tolerance"),
         _c("QTY_EXCEEDS_ORDERED", "lines", "review", "review", "Billed quantity exceeds remaining ordered quantity"),
-        _c("UOM_MISMATCH", "lines", "review", "review", "Unit of measure differs from PO"),
+        _c("UOM_MISMATCH", "lines", "review", "review",
+           "Unit of measure differs from PO and no unit conversion is recorded for the item"),
+        _c("UOM_CONVERTED", "lines", "info", "info",
+           "Billed in another unit; converted to the PO unit using unit master data"),
         # receipt
         _c("QTY_EXCEEDS_AVAILABLE", "receipt", "review", "review",
            "Billed quantity exceeds received quantity not yet consumed or reserved"),

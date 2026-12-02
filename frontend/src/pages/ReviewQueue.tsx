@@ -69,6 +69,7 @@ export default function ReviewQueue() {
                       {i.assigned_to_me && <div className="text-xs text-indigo-700">You</div>}
                       {i.gst_verification_requested && <div className="mt-1"><Pill tone="info">GST check requested</Pill></div>}
                       {i.review_item?.status === 'info_requested' && <div className="text-xs text-slate-500">Info requested</div>}
+                      {i.comment_count > 0 && <div className="text-xs text-slate-500">{i.comment_count === 1 ? '1 comment' : `${i.comment_count} comments`}</div>}
                     </td>
                     <td className={cx(td, num, 'text-slate-500')}>{hours(i.age_hours)}</td>
                     <td className={cx(td, num, 'text-slate-500')}>{hours(i.reservation_age_hours)}</td>

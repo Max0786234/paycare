@@ -16,6 +16,7 @@ from paycare.domain.normalize import normalize_name
 from paycare.rules.types import (
     CompanyRecord,
     GstinVerificationRecord,
+    UomConversionRecord,
     LinePosition,
     POLineRecord,
     PORecord,
@@ -35,6 +36,7 @@ class Repository(Protocol):
     def line_position(self, po_line_id: int, exclude_invoice_id: int | None) -> LinePosition: ...
     def prior_invoices_for_vendor(self, vendor_id: int, exclude_invoice_id: int | None) -> list[PriorInvoice]: ...
     def latest_gstin_verification(self, gstin: str) -> GstinVerificationRecord | None: ...
+    def uom_conversions(self, item_code: str | None) -> list[UomConversionRecord]: ...
 
 
 @dataclass
@@ -56,6 +58,7 @@ class InMemoryRepository:
     invoices: dict[int, PriorInvoice] = field(default_factory=dict)
     reservations: list[_Reservation] = field(default_factory=list)
     gstin_verifications: dict[str, GstinVerificationRecord] = field(default_factory=dict)
+    conversions: list[UomConversionRecord] = field(default_factory=list)
 
     # -- Repository protocol ---------------------------------------------------------
     def company(self) -> CompanyRecord:
@@ -87,6 +90,9 @@ class InMemoryRepository:
 
     def latest_gstin_verification(self, gstin: str) -> GstinVerificationRecord | None:
         return self.gstin_verifications.get(gstin)
+
+    def uom_conversions(self, item_code: str | None) -> list[UomConversionRecord]:
+        return [c for c in self.conversions if c.item_code is None or c.item_code == item_code]
 
     # -- construction ----------------------------------------------------------------
     @classmethod
@@ -128,4 +134,6 @@ class InMemoryRepository:
                 status=spec.status, currency="INR", requires_grn=spec.requires_grn, lines=tuple(lines),
             )
         company = CompanyRecord(data.COMPANY["legal_name"], data.COMPANY["gstin"], data.COMPANY["state_code"])
-        return cls(company, vendors, pos, received, grns)
+        conversions = [UomConversionRecord(c["item_code"], c["from_uom"], c["to_uom"], c["factor"], c["note"])
+                       for c in data.UOM_CONVERSIONS]
+        return cls(company, vendors, pos, received, grns, conversions=conversions)

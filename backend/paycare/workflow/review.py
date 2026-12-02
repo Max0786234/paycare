@@ -189,3 +189,29 @@ def reprocess(db: Session, invoice_id: int, user: m.User | str, trigger: str = "
     audit(db, user, "invoice", invoice_id, "reprocess_requested", after={"trigger": trigger, "job_id": job.id})
     db.flush()
     return job
+
+
+COMMENT_MAX_CHARS = 2000
+
+
+def comment(db: Session, item_id: int, user: m.User, body: str | None) -> m.ReviewComment:
+    """Add a note to an open review item, e.g. AP asking Procurement about a PO. Comments are
+    append-only (DB trigger): they cannot be edited or deleted, only followed by another comment."""
+    item = db.get(m.ReviewItem, item_id)
+    if item is None:
+        raise ReviewError("Review item not found", 404)
+    if user.role not in REVIEWER_ROLES:
+        raise ReviewError("Only AP, Procurement and Finance users can comment on review items.", 403)
+    text = (body or "").strip()
+    if not text:
+        raise ReviewError("Write a comment first.")
+    if len(text) > COMMENT_MAX_CHARS:
+        raise ReviewError(f"Comments are limited to {COMMENT_MAX_CHARS} characters.")
+    if item.status not in ("open", "info_requested"):
+        raise ReviewError("This review item is closed; comments can only be added to open items.", 409)
+    row = m.ReviewComment(review_item_id=item.id, user_id=user.id, body=text)
+    db.add(row)
+    db.flush()
+    audit(db, user, "invoice", item.invoice_id, "review_comment_added",
+          after={"review_item_id": item.id, "category": item.category, "comment_id": row.id})
+    return row

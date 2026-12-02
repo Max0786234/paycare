@@ -73,6 +73,17 @@ class PriorInvoice:
 
 
 @dataclass(frozen=True)
+class UomConversionRecord:
+    """Master data: 1 ``from_uom`` = ``factor`` x ``to_uom`` (item_code None = every item)."""
+
+    item_code: str | None
+    from_uom: str
+    to_uom: str
+    factor: Decimal
+    note: str | None = None
+
+
+@dataclass(frozen=True)
 class GstinVerificationRecord:
     """Latest manual GST-portal check for a GSTIN (recorded by Procurement)."""
 

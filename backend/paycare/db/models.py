@@ -667,6 +667,25 @@ class GstinVerification(Base):
     corrects_id: Mapped[int | None] = mapped_column(ForeignKey("gstin_verifications.id"))
 
 
+class UomConversion(Base):
+    """Master data: 1 ``from_uom`` = ``factor`` x ``to_uom``, for one item or (item_code NULL) all items.
+    Used only to compare an invoice line billed in another unit with its PO line; never guessed."""
+
+    __tablename__ = "uom_conversions"
+    __table_args__ = (
+        CheckConstraint("factor > 0", name="ck_uom_conversions_factor_positive"),
+        CheckConstraint("from_uom <> to_uom", name="ck_uom_conversions_distinct_units"),
+        Index("uq_uom_conversions_rule", text("coalesce(item_code, '')"), "from_uom", "to_uom", unique=True),
+    )
+    id: Mapped[int] = pk()
+    item_code: Mapped[str | None] = mapped_column(String(40))
+    from_uom: Mapped[str] = mapped_column(String(10))
+    to_uom: Mapped[str] = mapped_column(String(10))
+    factor: Mapped[Decimal] = mapped_column(Numeric(14, 6))
+    note: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = created_at()
+
+
 class EnvironmentReset(Base):
     """Survives demo resets (never truncated); no FKs so it outlives reseeded rows."""
 

@@ -87,3 +87,13 @@ def test_closed_and_blocked_fixtures(db):
     assert db.scalar(select(m.PurchaseOrder.status).where(m.PurchaseOrder.po_number == "PO-2026-0110")) == "closed"
     assert db.scalar(select(m.Vendor.status).where(m.Vendor.vendor_code == "V020")) == "blocked"
     assert db.scalar(select(func.count()).select_from(m.Vendor).where(m.Vendor.vendor_code == "X999")) == 0
+
+
+def test_unit_conversions_are_seeded_and_read_by_the_sql_repository(db):
+    from paycare.workflow.repo_sql import SqlRepository
+
+    reset_and_seed(db)
+    rules = {(r.item_code, r.from_uom, r.to_uom, r.factor) for r in SqlRepository(db).uom_conversions("PPR-A4")}
+    assert ("PPR-A4", "BOX", "REAM", Decimal("5")) in rules
+    assert (None, "DOZ", "EA", Decimal("12")) in rules  # general rule applies to every item
+    assert not any(r[0] == "PEN-BLU" for r in rules)  # another item's rule does not

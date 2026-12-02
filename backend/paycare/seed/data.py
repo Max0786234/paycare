@@ -30,6 +30,17 @@ COMPANY = {
 }
 COMPANY["gstin"] = make_gstin(COMPANY["state_code"], COMPANY["pan"])
 
+# Unit-of-measure conversions (master data): 1 from_uom = factor x to_uom. item_code None = all items.
+# Units are stored normalised (see rules/matching.norm_uom). Only these are applied; anything else
+# billed in a different unit is flagged UOM_MISMATCH for a person to resolve.
+UOM_CONVERSIONS = [
+    {"item_code": "PPR-A4", "from_uom": "BOX", "to_uom": "REAM", "factor": D("5"),
+     "note": "Supplier carton of A4 copier paper = 5 reams of 500 sheets"},
+    {"item_code": "PEN-BLU", "from_uom": "EA", "to_uom": "BOX", "factor": D("0.02"),
+     "note": "Ball pens are ordered in boxes of 50; 1 pen = 1/50 box"},
+    {"item_code": None, "from_uom": "DOZ", "to_uom": "EA", "factor": D("12"), "note": "1 dozen = 12 each"},
+]
+
 USERS = [
     {"name": "Priya Nair", "email": "priya.nair@abctech.example", "role": "ap_executive"},
     {"name": "Rahul Mehta", "email": "rahul.mehta@abctech.example", "role": "procurement"},

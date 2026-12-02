@@ -10,17 +10,52 @@ from rapidfuzz import fuzz
 
 from paycare.domain.canonical import CanonicalInvoice, CanonicalLine
 from paycare.domain.money import q2
-from paycare.rules.types import POLineRecord
+from paycare.rules.types import POLineRecord, UomConversionRecord
 
 MATCH_THRESHOLD = 70.0
 AMBIGUITY_MARGIN = 5.0
 
 _UOM_SYNONYMS = {"EA": "EA", "NOS": "EA", "NO": "EA", "PCS": "EA", "PC": "EA", "UNIT": "EA", "UNITS": "EA",
-                 "MON": "MON", "MONTH": "MON", "MONTHS": "MON", "BOX": "BOX", "REAM": "REAM", "DAY": "DAY"}
+                 "MON": "MON", "MONTH": "MON", "MONTHS": "MON", "BOX": "BOX", "BOXES": "BOX", "REAM": "REAM",
+                 "REAMS": "REAM", "DAY": "DAY", "DOZ": "DOZ", "DOZEN": "DOZ", "DZ": "DOZ"}
 
 
 def norm_uom(u: str | None) -> str | None:
     return None if not u else _UOM_SYNONYMS.get(u.strip().upper().rstrip("."), u.strip().upper())
+
+
+@dataclass(frozen=True)
+class UomConversion:
+    """How to express a quantity billed in ``from_uom`` in the PO line's ``to_uom``."""
+
+    rule: UomConversionRecord
+    reverse: bool  # True when the master-data rule is stated the other way round (PO unit -> billed unit)
+
+    def qty(self, q: Decimal) -> Decimal:
+        return q / self.rule.factor if self.reverse else q * self.rule.factor
+
+    def unit_price(self, p: Decimal) -> Decimal:
+        return p * self.rule.factor if self.reverse else p / self.rule.factor
+
+    def text(self) -> str:
+        f = self.rule.factor.normalize()
+        return f"1 {self.rule.from_uom} = {f:f} {self.rule.to_uom}"
+
+
+def find_conversion(rules: list[UomConversionRecord], item_code: str | None, billed_uom: str | None,
+                    po_uom: str | None) -> UomConversion | None:
+    """Master-data conversion between two normalised units; an item-specific rule beats a general one."""
+    if not billed_uom or not po_uom:
+        return None
+    ranked = sorted(rules, key=lambda r: r.item_code is None)  # item-specific first
+    for r in ranked:
+        if r.item_code not in (None, item_code):
+            continue
+        if (norm_uom(r.from_uom), norm_uom(r.to_uom)) == (billed_uom, po_uom):
+            return UomConversion(r, reverse=False)
+        if (norm_uom(r.from_uom), norm_uom(r.to_uom)) == (po_uom, billed_uom):
+            return UomConversion(r, reverse=True)
+    return None
 
 
 def norm_text(s: str | None) -> str:

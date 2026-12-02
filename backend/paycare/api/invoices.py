@@ -67,6 +67,12 @@ def _invoice_detail(db: Session, invoice_id: int, user: m.User) -> dict:
     approvals = db.execute(select(m.Approval, m.User).join(m.User).where(m.Approval.invoice_id == invoice_id)
                            .order_by(m.Approval.id)).all()
     items = db.scalars(select(m.ReviewItem).where(m.ReviewItem.invoice_id == invoice_id).order_by(m.ReviewItem.id)).all()
+    comments: dict[int, list[dict]] = {}
+    for c, u in db.execute(select(m.ReviewComment, m.User).join(m.User)
+                           .where(m.ReviewComment.review_item_id.in_([i.id for i in items]))
+                           .order_by(m.ReviewComment.id)).all():
+        comments.setdefault(c.review_item_id, []).append({"id": c.id, "user": user_dict(u), "body": c.body,
+                                                          "at": ser(c.created_at)})
     reservations = db.execute(select(m.POLineReservation, m.POLine, m.PurchaseOrder)
                               .join(m.POLine, m.POLine.id == m.POLineReservation.po_line_id)
                               .join(m.PurchaseOrder, m.PurchaseOrder.id == m.POLine.po_id)
@@ -89,7 +95,8 @@ def _invoice_detail(db: Session, invoice_id: int, user: m.User) -> dict:
                                      "last_error": job.last_error},
         "review_items": [{"id": i.id, "kind": i.kind, "category": i.category, "priority": i.priority,
                           "assigned_role": i.assigned_role, "status": i.status, "run_id": i.run_id,
-                          "created_at": ser(i.created_at), "resolution_note": i.resolution_note} for i in items],
+                          "created_at": ser(i.created_at), "resolution_note": i.resolution_note,
+                          "comments": comments.get(i.id, [])} for i in items],
         "approvals": [{"action": a.action, "user": user_dict(u), "comment": a.comment, "amount": ser(a.amount),
                        "run_id": a.run_id, "at": ser(a.created_at)} for a, u in approvals],
         "reservations": [{"id": r.id, "po_number": po_.po_number, "po_line_no": pl.line_no, "description": pl.description,
@@ -244,6 +251,21 @@ def escalate(invoice_id: int, body: Comment, db: Session = Depends(db_session), 
 def request_info(invoice_id: int, body: Comment, db: Session = Depends(db_session),
                  user: m.User = Depends(current_user)) -> dict:
     _act(db, review.request_info, invoice_id, user, body.comment)
+    return _invoice_detail(db, invoice_id, user)
+
+
+class CommentBody(BaseModel):
+    body: str
+
+
+@router.post("/review-items/{item_id}/comments")
+def add_review_comment(item_id: int, body: CommentBody, db: Session = Depends(db_session),
+                       user: m.User = Depends(current_user)) -> dict:
+    item = db.get(m.ReviewItem, item_id)
+    if item is None:
+        raise HTTPException(404, "Review item not found")
+    invoice_id = item.invoice_id
+    _act(db, review.comment, item_id, user, body.body)
     return _invoice_detail(db, invoice_id, user)
 
 

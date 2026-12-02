@@ -221,3 +221,50 @@ def test_every_emitted_check_code_is_registered():
     for inv_id in ["H1", "E1a", "E2a", "E2b", "E3a", "E4a", "E4b", "X1", "X2", "X3", "X5", "X6", "X7", "X8", "X9"]:
         for c in run(truth(inv_id), level="CROSS_CHECKED").checks:
             assert c.code in CHECK_CATALOG
+
+
+# --- unit-of-measure conversion (master data only, never guessed) -------------------------------
+def test_billed_in_boxes_is_converted_to_reams_with_master_data():
+    # X5 bills 100 REAM at 306.80 incl. tax; the same goods billed as 20 BOX at 1534.00 (1 BOX = 5 REAM)
+    inv = with_line(truth("X5"), 0, qty=Decimal("20"), uom="BOX", unit_price=Decimal("1534.00"))
+    r = run(inv)
+    assert r.decision.outcome == run(truth("X5")).decision.outcome == "APPROVED_FOR_AUTHORISATION"
+    conv = check(r, "UOM_CONVERTED")
+    assert conv and conv[0].status == "WARN" and conv[0].severity == "info"
+    assert "20 BOX" in conv[0].message and "100 REAM" in conv[0].message and "1 BOX = 5 REAM" in conv[0].message
+    assert not [c for c in check(r, "UOM_MISMATCH") if c.is_issue]
+    lm = r.line_matches[0]
+    assert lm.qty == Decimal("100") and lm.effective_unit_price == Decimal("260.00")
+
+
+def test_over_billing_is_still_caught_after_conversion():
+    inv = with_line(truth("X5"), 0, qty=Decimal("21"), uom="BOX", unit_price=Decimal("1534.00"))
+    r = run(inv)  # 21 BOX = 105 REAM but only 100 received
+    assert "QTY_EXCEEDS_AVAILABLE" in r.flagged_codes() and r.decision.outcome == "REVIEW_REQUIRED"
+
+
+def test_unit_without_a_recorded_conversion_needs_review():
+    r = run(with_line(truth("X5"), 1, uom="BOX"))  # toner billed per BOX: no conversion recorded
+    mism = [c for c in check(r, "UOM_MISMATCH") if c.is_issue]
+    assert mism and "No unit conversion is recorded" in mism[0].message and r.decision.outcome == "REVIEW_REQUIRED"
+
+
+def test_conversion_giving_a_fractional_quantity_is_not_applied():
+    from paycare.rules.types import UomConversionRecord
+    repo = InMemoryRepository.from_seed()
+    repo.conversions.append(UomConversionRecord("TNR-26A", "EA", "BOX", Decimal("3")))
+    r = run(with_line(truth("X5"), 1, qty=Decimal("5"), uom="BOX"), repo=repo)  # 5 BOX = 5/3 EA
+    mism = [c for c in check(r, "UOM_MISMATCH") if c.is_issue]
+    assert mism and "fractional" in mism[0].message
+
+
+def test_find_conversion_prefers_item_rule_and_works_in_reverse():
+    from paycare.rules.matching import find_conversion
+    from paycare.rules.types import UomConversionRecord
+    rules = [UomConversionRecord(None, "BOX", "EA", Decimal("10")), UomConversionRecord("PEN-BLU", "EA", "BOX", Decimal("0.02"))]
+    c = find_conversion(rules, "PEN-BLU", "BOX", "EA")  # item rule stated EA->BOX, used in reverse
+    assert c.rule.item_code == "PEN-BLU" and c.reverse and c.qty(Decimal("2")) == Decimal("100")
+    assert c.unit_price(Decimal("250")) == Decimal("5.00")
+    g = find_conversion(rules, "OTHER", "BOX", "EA")
+    assert g.rule.item_code is None and g.qty(Decimal("2")) == Decimal("20")
+    assert find_conversion(rules, "OTHER", "REAM", "EA") is None

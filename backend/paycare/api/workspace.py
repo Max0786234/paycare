@@ -42,6 +42,8 @@ def review_queue(tab: str = "authorisation", db: Session = Depends(db_session), 
                                 .order_by(m.ReviewItem.id.desc())).all()
         item = next((i for i in open_items if i.category != GST_REQUEST_CATEGORY), None)
         gst_requested = any(i.category == GST_REQUEST_CATEGORY for i in open_items)
+        comment_count = db.scalar(select(func.count()).select_from(m.ReviewComment).where(
+            m.ReviewComment.review_item_id.in_([i.id for i in open_items]))) if open_items else 0
         oldest_res = db.scalar(select(func.min(m.POLineReservation.created_at)).where(
             m.POLineReservation.invoice_id == inv.id, m.POLineReservation.state == "RESERVED"))
         codes = [c for c in db.scalars(select(m.CheckResult.check_code).where(
@@ -52,7 +54,7 @@ def review_queue(tab: str = "authorisation", db: Session = Depends(db_session), 
                                                    "assigned_role": item.assigned_role, "status": item.status},
             "issue_codes": sorted(set(codes)), "age_hours": age_hours(doc.received_at),
             "reservation_age_hours": age_hours(oldest_res), "assigned_to_me": bool(item and item.assigned_role == user.role),
-            "gst_verification_requested": gst_requested, "gst_registration_status": inv.gst_registration_status})
+            "gst_verification_requested": gst_requested, "comment_count": comment_count, "gst_registration_status": inv.gst_registration_status})
     counts = {k: db.scalar(select(func.count()).select_from(m.Invoice).where(m.Invoice.status.in_(v))) for k, v in TABS.items()}
     return {"tab": tab, "counts": counts, "items": items}
 
