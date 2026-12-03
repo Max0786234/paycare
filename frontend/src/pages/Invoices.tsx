@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { PageGuide } from '../components/PageGuide'
 import { ChevronDown, ChevronRight, Download, FileUp, FlaskConical, Inbox, Play, ScanLine, Search } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -28,6 +29,7 @@ export default function Invoices() {
     <>
       <PageHeader title="Invoices" subtitle="Every invoice received, its lifecycle status and the system’s decision."
                   actions={<ExportButton />} />
+      <PageGuide page="invoices" />
       <div className="mb-5 grid gap-5 lg:grid-cols-2">
         <UploadCard />
         <ScenariosCard />

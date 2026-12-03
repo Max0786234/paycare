@@ -3,7 +3,9 @@ import { ArrowLeft, History, Radio } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { GstPanel, GstStatus } from '../components/Gst'
+import { PageGuide } from '../components/PageGuide'
 import { ActionsBar } from '../components/run/Actions'
+import { buildChecklist, Checklist } from '../components/run/Checklist'
 import { DocumentViewer } from '../components/run/DocumentViewer'
 import { DecisionPanel, EvidenceTable, LinesTable } from '../components/run/Panels'
 import { Timeline } from '../components/run/Timeline'
@@ -49,12 +51,18 @@ export default function InvoiceDetail() {
   const inv = d.invoice
   const isLatest = runId === d.latest_run_id
   const liveSteps = busy && live?.steps?.length ? live.steps : null
+  const checklist = run.data && isLatest && !busy && run.data.run.outcome ? buildChecklist(run.data, d) : null
+  const goTab = (t: Tab) => {
+    setTab(t)
+    requestAnimationFrame(() => document.getElementById('run-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }
 
   return (
     <div className="space-y-5">
       <Link to="/invoices" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800">
         <ArrowLeft className="h-4 w-4" /> Invoices
       </Link>
+      <PageGuide page="invoice" />
 
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
@@ -68,7 +76,7 @@ export default function InvoiceDetail() {
             {inv.vendor_name ?? 'Vendor not identified'} · {inv.invoice_number ?? 'no invoice number'} · {d.document.filename}
           </p>
         </div>
-        <ActionsBar detail={d} />
+        <ActionsBar detail={d} checklist={checklist} />
       </div>
 
       <Card pad={false}>
@@ -112,13 +120,14 @@ export default function InvoiceDetail() {
       <div className="grid gap-5 xl:grid-cols-12">
         <div className="space-y-5 xl:col-span-7">
           {run.data && !busy && <DecisionPanel run={run.data.run} />}
+          {checklist && <Checklist items={checklist} role={role} onGo={goTab} />}
           {run.data && !isLatest && !busy && (
             <p className="rounded-lg bg-slate-100 px-3 py-2 text-xs text-slate-600">
               Viewing an earlier run. It is immutable and kept for audit; the latest run determines the current status.
             </p>
           )}
           <Card pad={false}>
-            <div className="px-5 pt-3">
+            <div id="run-tabs" className="scroll-mt-4 px-5 pt-3">
               <Tabs value={tab} onChange={setTab} tabs={[
                 { key: 'steps', label: 'Processing' },
                 { key: 'evidence', label: 'Extracted data & evidence' },

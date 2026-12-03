@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { PageGuide } from '../components/PageGuide'
 import { Lock, RotateCcw, Save } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Pill } from '../components/status'
@@ -54,6 +55,7 @@ export default function Policies() {
   return (
     <>
       <PageHeader title="Policies" subtitle="Configurable business rules. Every change creates a new immutable version; each run records the version it used." />
+      <PageGuide page="policies" />
       {!isAdmin && (
         <div className="mb-4 flex items-center gap-2 rounded-lg bg-slate-100 px-4 py-2.5 text-sm text-slate-700">
           <Lock className="h-4 w-4" /> Read-only. Switch to System Administrator to change policy.

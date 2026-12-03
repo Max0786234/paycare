@@ -134,11 +134,18 @@ def purchase_order(po_number: str, db: Session = Depends(db_session)) -> dict:
 
 @router.get("/procurement/goods-receipts")
 def goods_receipts(db: Session = Depends(db_session)) -> list[dict]:
-    rows = db.execute(select(m.GoodsReceipt, m.PurchaseOrder, m.Vendor).join(m.PurchaseOrder).join(m.Vendor)
-                      .order_by(m.GoodsReceipt.received_date.desc())).all()
-    qty = dict(db.execute(select(m.GRNLine.grn_id, func.sum(m.GRNLine.qty_received)).group_by(m.GRNLine.grn_id)).all())
+    # Explicit ON clauses: with three entities SQLAlchemy cannot infer which side Vendor joins from
+    # (this raised InvalidRequestError and the tab showed an empty table).
+    rows = db.execute(select(m.GoodsReceipt, m.PurchaseOrder, m.Vendor)
+                      .join(m.PurchaseOrder, m.PurchaseOrder.id == m.GoodsReceipt.po_id)
+                      .join(m.Vendor, m.Vendor.id == m.PurchaseOrder.vendor_id)
+                      .order_by(m.GoodsReceipt.received_date.desc(), m.GoodsReceipt.grn_number)).all()
+    totals = {gid: (rec, rej) for gid, rec, rej in db.execute(
+        select(m.GRNLine.grn_id, func.sum(m.GRNLine.qty_received), func.sum(m.GRNLine.qty_rejected))
+        .group_by(m.GRNLine.grn_id)).all()}
     return [{"grn_number": g.grn_number, "po_number": po.po_number, "vendor_name": v.legal_name,
-             "received_date": ser(g.received_date), "qty_received": ser(qty.get(g.id))} for g, po, v in rows]
+             "received_date": ser(g.received_date), "qty_received": ser(totals.get(g.id, (None, None))[0]),
+             "qty_rejected": ser(totals.get(g.id, (None, None))[1])} for g, po, v in rows]
 
 
 # --- policy -----------------------------------------------------------------------------------

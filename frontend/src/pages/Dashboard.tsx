@@ -1,4 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
+import { PageGuide } from '../components/PageGuide'
+import { RoleFocus } from '../components/RoleFocus'
 import { AlertTriangle, Ban, Clock, Gauge, Inbox, ShieldCheck, UserCheck } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
@@ -54,6 +56,8 @@ export default function Dashboard() {
   return (
     <>
       <PageHeader title="Finance command center" subtitle="History, status and outputs across all processing runs." />
+      <PageGuide page="dashboard" />
+      <RoleFocus />
       {meta.data && !meta.data.capabilities.llm_configured && (
         <div className="mb-5 flex gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />

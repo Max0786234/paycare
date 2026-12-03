@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { PageGuide } from '../components/PageGuide'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { Fragment, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -14,6 +15,7 @@ export default function AuditLog() {
   return (
     <>
       <PageHeader title="Audit log" subtitle="Append-only record of every system and human action (enforced by the database)." />
+      <PageGuide page="audit" />
       <Card pad={false}>
         <div className="flex flex-wrap gap-2 px-5 py-3">
           <select value={entity} onChange={(e) => setEntity(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm">

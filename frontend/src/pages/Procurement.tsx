@@ -3,6 +3,7 @@ import { Search } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { GstModal, GstStatus } from '../components/Gst'
+import { PageGuide } from '../components/PageGuide'
 import { InvoiceStatusBadge, Pill } from '../components/status'
 import { Button, Card, cx, ErrorNote, Input, Modal, Mono, num, PageHeader, Spinner, Table, Tabs, td, th } from '../components/ui'
 import { useRole } from '../role'
@@ -16,6 +17,7 @@ export default function Procurement() {
   return (
     <>
       <PageHeader title="Procurement" subtitle="The master data the rules run on: vendors, purchase orders and goods receipts." />
+      <PageGuide page="procurement" />
       <Card pad={false}>
         <div className="px-5 pt-3">
           <Tabs value={tab} onChange={setTab} tabs={[
@@ -83,6 +85,7 @@ function PODetail({ number, onClose }: { number: string | null; onClose: () => v
       {!d ? <Spinner /> : (
         <div className="space-y-5">
           <p className="text-sm text-slate-600">{d.vendor.name} ({d.vendor.code}) · {dateShort(d.po_date)} · {statusPill(d.status)} · {d.requires_grn ? 'Goods receipt required' : 'No goods receipt required'}</p>
+          <POUtilisation lines={d.lines} />
           <Table>
             <thead><tr>
               <th className={th}>#</th><th className={th}>Item</th><th className={cx(th, 'text-right')}>Price</th>
@@ -133,6 +136,7 @@ function Vendors() {
   const { role } = useRole()
   const [gstFor, setGstFor] = useState<number | null>(null)
   if (v.isLoading) return <div className="px-5"><Spinner /></div>
+  if (v.error) return <div className="p-5"><ErrorNote error={v.error} /></div>
   const isProcurement = role === 'procurement'
   return (
     <>
@@ -179,18 +183,73 @@ function Vendors() {
 
 function GRNs() {
   const g = useQuery({ queryKey: ['grns'], queryFn: api.goodsReceipts })
+  const [q, setQ] = useState('')
   if (g.isLoading) return <div className="px-5"><Spinner /></div>
+  if (g.error) return <div className="p-5"><ErrorNote error={g.error} /></div>
+  const rows = (g.data ?? []).filter((x) => !q || `${x.grn_number} ${x.po_number} ${x.vendor_name}`.toLowerCase().includes(q.toLowerCase()))
   return (
-    <Table>
-      <thead><tr><th className={th}>GRN</th><th className={th}>PO</th><th className={th}>Vendor</th><th className={th}>Received</th><th className={cx(th, 'text-right')}>Qty</th></tr></thead>
-      <tbody>
-        {g.data?.map((x) => (
-          <tr key={x.grn_number}>
-            <td className={td}><Mono>{x.grn_number}</Mono></td><td className={td}>{x.po_number}</td><td className={td}>{x.vendor_name}</td>
-            <td className={td}>{dateShort(x.received_date)}</td><td className={cx(td, num)}>{qty(x.qty_received)}</td>
-          </tr>
+    <>
+      <div className="relative max-w-xs px-5 py-3">
+        <Search className="pointer-events-none absolute left-7.5 top-5 h-4 w-4 text-slate-400" />
+        <Input placeholder="Search GRN, PO or vendor" value={q} onChange={(e) => setQ(e.target.value)} className="pl-8" />
+      </div>
+      {rows.length === 0 ? <p className="px-5 pb-5 text-sm text-slate-500">No goods receipts match.</p> : (
+        <Table>
+          <thead><tr><th className={th}>GRN</th><th className={th}>PO</th><th className={th}>Vendor</th><th className={th}>Received</th>
+            <th className={cx(th, 'text-right')}>Qty received</th><th className={cx(th, 'text-right')}>Rejected</th></tr></thead>
+          <tbody>
+            {rows.map((x) => (
+              <tr key={x.grn_number}>
+                <td className={td}><Mono>{x.grn_number}</Mono></td><td className={td}>{x.po_number}</td><td className={td}>{x.vendor_name}</td>
+                <td className={td}>{dateShort(x.received_date)}</td><td className={cx(td, num)}>{qty(x.qty_received)}</td>
+                <td className={cx(td, num, Number(x.qty_rejected) > 0 && 'font-medium text-amber-800')}>{qty(x.qty_rejected)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      )}
+    </>
+  )
+}
+
+/** PO utilisation for procurement / finance analysis: what was ordered, delivered, billed, held and still open. */
+function POUtilisation({ lines }: { lines: any[] }) {
+  const n = (v: unknown) => Number(v ?? 0)
+  const value = (key: string) => lines.reduce((s, l) => s + n(l[key]) * n(l.unit_price), 0)
+  const ordered = value('qty_ordered')
+  const grnLines = lines.filter((l) => String(l.requires_grn) === 'true')
+  const received = grnLines.reduce((s, l) => s + n(l.qty_received) * n(l.unit_price), 0)
+  const grnOrdered = grnLines.reduce((s, l) => s + n(l.qty_ordered) * n(l.unit_price), 0)
+  const invoiced = value('qty_consumed')
+  const held = value('qty_reserved')
+  const open = Math.max(0, ordered - invoiced - held)
+  const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 100)}%` : '—')
+  const flags: string[] = []
+  lines.forEach((l) => {
+    if (n(l.qty_available) < 0) flags.push(`Line ${l.line_no}: invoices claim ${qty(String(-n(l.qty_available)))} more than was received.`)
+    if (String(l.requires_grn) === 'true' && n(l.qty_received) < n(l.qty_ordered)) flags.push(`Line ${l.line_no}: ${qty(String(n(l.qty_ordered) - n(l.qty_received)))} of ${qty(l.qty_ordered)} not yet delivered.`)
+  })
+  const tiles: [string, string, string][] = [
+    ['Ordered value', inr(ordered, true), 'pre-tax, at PO prices'],
+    ['Delivered', grnLines.length ? pct(received, grnOrdered) : 'n/a', grnLines.length ? `${inr(received, true)} received` : 'services: no goods receipt'],
+    ['Invoiced (approved)', pct(invoiced, ordered), inr(invoiced, true)],
+    ['Held by invoices in review', inr(held, true), 'reserved, not yet approved'],
+    ['Open to invoice', inr(open, true), 'ordered − invoiced − held'],
+  ]
+  return (
+    <div className="space-y-2">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+        {tiles.map(([k, v, s]) => (
+          <div key={k} className="rounded-lg border border-slate-200 px-3 py-2">
+            <div className="text-[11px] uppercase tracking-wide text-slate-500">{k}</div>
+            <div className="text-base font-semibold tabular-nums text-slate-900">{v}</div>
+            <div className="text-[11px] text-slate-500">{s}</div>
+          </div>
         ))}
-      </tbody>
-    </Table>
+      </div>
+      {flags.length > 0 && (
+        <ul className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900 ring-1 ring-amber-200">{flags.map((f) => <li key={f}>⚠ {f}</li>)}</ul>
+      )}
+    </div>
   )
 }

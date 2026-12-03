@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { PageGuide } from '../components/PageGuide'
 import { CheckCheck } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -23,6 +24,7 @@ export default function ReviewQueue() {
   return (
     <>
       <PageHeader title="Review queue" subtitle="One worklist for authorisations and exceptions. Approval limits are enforced by the server for your role." />
+      <PageGuide page="review" />
       <Card pad={false}>
         <div className="px-5 pt-3">
           <Tabs value={tab} onChange={setTab} tabs={[
