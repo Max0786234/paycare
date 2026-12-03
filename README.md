@@ -58,7 +58,7 @@ All figures come from scripts and tests in this repository, run on 21 synthetic 
 | Field extraction, scanned PDFs | **71 / 73** fields correct (97.3%) |
 | Decisions on the 15 stand-alone invoices | **14 / 15** match the expected outcome; the 15th is a scan where the model misread one GSTIN character. OCR did not confirm it, so the invoice went to **review instead of approval**, which is the intended safe behaviour. |
 | Independent OCR cross-check on scans | 34 / 39 critical fields confirmed (87%); the unconfirmed ones go to a person |
-| Automated tests | **310 passing** (full suite with OCR, in Docker) |
+| Automated tests | **312 passing** (full suite with OCR, in Docker) |
 | Time per invoice on the live deployment | about 20–40 s from upload to decision (mostly the LLM call) |
 
 Source: `data/eval/20261201-090809.json` (Groq: `openai/gpt-oss-120b` for text PDFs, `qwen/qwen3.8-27b` for scans). These are synthetic documents; accuracy on real invoices will differ.
@@ -81,6 +81,10 @@ Expected outcomes for every sample are in `data/ground_truth/*.json`.
 - **Live run view:** stages stream in as they run; each value has its evidence level and is highlighted on the page image.
 - **Dashboard:** throughput, touchless rate, exceptions by reason and by vendor, priority actions.
 - **Review queue:** exceptions routed to the right role, with comment threads.
+- **Review checklist on every invoice:** one row per check area (values read correctly, vendor, GST registration, PO, lines and prices, goods received, tax and duplicates, your approval authority) with ✓ / ⚠ / ✕, the owning role and a link to the detail.
+- **Role-aware guidance:** a "How this page works" panel on every page with a tip for the current role, and a "Your focus" panel on the dashboard (what is waiting for you, its value and age).
+- **Authorisation summary:** before approving, the approver sees everything PayCare verified, the run and policy version used.
+- **Procurement analysis:** per-PO utilisation (delivered, invoiced, held by invoices in review, open to invoice) with warnings for over-claimed or undelivered lines; searchable goods receipts.
 - **Versioned policy editor:** tolerances, approval limits and check severities, with minimum severities so safety checks cannot be switched off.
 - **Restart-safe processing:** jobs use leases and heartbeats; an interrupted run is retried as a new run.
 - **Concurrency-safe:** two invoices against the same PO at once cannot both take the same received goods.
